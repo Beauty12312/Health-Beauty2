@@ -70,6 +70,13 @@ async function loginAdminWithPin(pin){
  try{localStorage.removeItem(credentialKey('A'));}catch{}
  return p;
 }
+let staffEntryCode='';
+const originalSearchGate=window.checkSecretCode;
+if(typeof originalSearchGate==='function')window.checkSecretCode=function(){
+ const val=$('header-search')?.value.trim()||'';
+ if(val&&(val===String(appSettings.entranceCode)||val==='1993'))staffEntryCode=val;
+ return originalSearchGate.apply(this,arguments);
+};
 let identityPromise=null,identityName='',lastIdentityFailure=0;
 async function ensureIdentity(expected=username,activation=''){
  const name=normalizedName(expected);if(!name)return null;
@@ -78,17 +85,18 @@ async function ensureIdentity(expected=username,activation=''){
  identityPromise=(async()=>{
   const p=await profile(name);if(p)return p;
   if(name==='A')throw Error('أدخل رمز المدير عند تسجيل الدخول باسم A');
-  const key=credentialKey(name);let password=localStorage.getItem(key);const hadCredential=!!password;
-  if(!password){password=Array.from(crypto.getRandomValues(new Uint8Array(32)),b=>b.toString(16).padStart(2,'0')).join('');localStorage.setItem(key,password);}
+  const key=credentialKey(name);let password=null;try{password=localStorage.getItem(key);}catch{}
   const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(name.toLowerCase()))),b=>b.toString(16).padStart(2,'0')).join('');
   const email='staff-'+hash.slice(0,40)+'@beauty-mail.example.com';
   const old=await db().auth.getSession();if(old.data.session)await db().auth.signOut({scope:'local'});
-  let result=await db().auth.signInWithPassword({email,password});
-  if(result.error){
-   const res=await fetch(SUPABASE_URL+'/functions/v1/beauty-mail-enroll',{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPABASE_ANON_KEY,'Authorization':'Bearer '+SUPABASE_ANON_KEY},body:JSON.stringify({name,password,activation})});
+  let ok=false;
+  if(password){const result=await db().auth.signInWithPassword({email,password});ok=!result.error;}
+  if(!ok){
+   if(!staffEntryCode)throw Error('ارجع إلى المجلة وأدخل رمز الدخول المعتاد مرة أخرى.');
+   const res=await fetch(SUPABASE_URL+'/functions/v1/beauty-mail-enroll',{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPABASE_ANON_KEY,'Authorization':'Bearer '+SUPABASE_ANON_KEY},body:JSON.stringify({action:'session',name,entrance:staffEntryCode})});
    const body=await res.json().catch(()=>({}));
-   if(!res.ok){if(name==='A'&&activation&&!hadCredential)localStorage.removeItem(key);throw Error(body.error||'تعذر تفعيل البريد من الخادم');}
-   result=await db().auth.signInWithPassword({email:body.email||email,password});
+   if(!res.ok||!body.token_hash)throw Error(body.error||'تعذر فتح البريد، حاول مجدداً');
+   const result=await db().auth.verifyOtp({token_hash:body.token_hash,type:'email'});
    if(result.error)throw result.error;
   }
   const next=await profile(name);if(!next)throw Error('تعذر ربط اسم المستخدم بالمتصفح');return next;
