@@ -1772,7 +1772,7 @@ async function setUsername() {
 
         if (existingUser) {
             // 2. حماية الأسماء: التحقق من المنطقة الزمنية إذا كانت الميزة مفعلة
-            if (appSettings.secureLoginEnabled && existingUser.timezone && existingUser.timezone !== currentTimeZone) {
+            if (appSettings.secureLoginEnabled && existingUser.timezone && existingUser.timezone !== currentTimeZone && !(nameIn === 'A' && typeof window.isVerifiedBeautyAdmin === 'function' && await window.isVerifiedBeautyAdmin())) {
                 alert("🚫 هذا الاسم محجوز! حماية الأسماء مفعلة ولا يمكنك الدخول من هذه المنطقة.");
                 return; 
             }
@@ -5741,6 +5741,6 @@ function openStaffAccountMenu(){
  function refresh(){const count=document.getElementById('staff-online-count');if(count)count.textContent='● '+bubbles.children.length+' متصلين';}
  new MutationObserver(refresh).observe(bubbles,{childList:true});refresh();})();
 </script>
-<script src="./coworker-mail.js?v=4"></script>
+<script src="./coworker-mail.js?v=5"></script>
 </body>
     </html>
