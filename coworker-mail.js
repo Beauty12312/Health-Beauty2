@@ -57,6 +57,7 @@ function make(){
 const normalizedName=n=>String(n||'').trim().normalize('NFKC').toLowerCase()==='a'?'A':String(n||'').trim().normalize('NFKC');
 async function profile(expected=username){const {data,error}=await db().auth.getSession();if(error)throw error;const u=data.session?.user;if(!u)return null;const p=await Q(T('profiles').select('*').eq('user_id',u.id).maybeSingle());return p&&p.display_name===normalizedName(expected)&&((p.display_name.toLowerCase()!=='a')||p.is_admin)?p:null;}
 window.isVerifiedBeautyAdmin=async()=>{try{return !!(await profile('A'))?.is_admin;}catch{return false;}};
+window.ensureBeautyStaffSession=async()=>{const name=normalizedName(username);if(!name)throw Error('سجل الدخول أولاً');const p=await ensureIdentity(name);if(!p||p.deleted_at||p.pending_claim)throw Error('تعذر التحقق من جلسة المستخدم');return p;};
 const credentialKey=n=>'beauty-mail-device-v1:'+normalizedName(n).toLowerCase();
 function hasDevice(n){try{return !!localStorage.getItem(credentialKey(n));}catch{return false;}}
 async function loginAdminWithPin(pin){
@@ -195,12 +196,16 @@ function editOwnMessage(m){
  });box.append(save);field.focus();
 }
 async function deleteOwnMessage(m){
- const ctx=ownMessageContext(m);if(!ctx)return;
- clearMenus();if(!confirm('حذف رسالتك لدى الجميع؟')||!ctx.same())return;
- const removed=await Q(T('messages').delete().eq('id',m.id).eq('sender_id',ctx.uid).eq('room_id',ctx.roomId).select('id'));if(!removed?.length)throw Error('تعذر حذف الرسالة');
+ const ctx=ownMessageContext(m),isAdmin=me?.display_name==='A'&&me?.is_admin===true;
+ if(!room||!me||(!ctx&&!isAdmin))return;
+ const roomId=room.id,uid=me.user_id,same=()=>room?.id===roomId&&me?.user_id===uid;
+ clearMenus();if(!confirm(ctx?'حذف رسالتك لدى الجميع؟':'حذف هذه الرسالة لدى الجميع بصفتك المدير؟')||!same())return;
+ let query=T('messages').delete().eq('id',m.id).eq('room_id',roomId);
+ if(ctx)query=query.eq('sender_id',uid);
+ const removed=await Q(query.select('id'));if(!removed?.length)throw Error('تعذر حذف الرسالة');
  $('bm-message-'+m.id)?.remove();renderSig='';
- if(['image','video','audio'].includes(m.media_type)){mediaUrls.delete(m.body);const result=await db().storage.from('beauty-mail-media').remove([m.body]);if(result.error)console.warn('Media cleanup',result.error.message);}
- if(ctx.same())await refreshThread();
+ if(['image','video','audio'].includes(m.media_type)){mediaUrls.delete(m.body);if(ctx){const result=await db().storage.from('beauty-mail-media').remove([m.body]);if(result.error)console.warn('Media cleanup',result.error.message);}}
+ if(same())await refreshThread();
 }
 function ownMessageActions(m){
  const actions=N('div','bm-own-actions');
@@ -224,8 +229,8 @@ function menu(b,m){
  actions.append(B('رد',()=>{bar.remove();if(same())setReply(m);},'bm-mini-reply','رد على الرسالة'));
  if(String(m.sender_id)===String(uid)){
   if(!m.media_type||m.media_type==='text')actions.append(B('تعديل',()=>editOwnMessage(m),'bm-mini-edit','تعديل الرسالة'));
-  actions.append(B('حذف',()=>deleteOwnMessage(m),'danger bm-mini-delete','حذف الرسالة لدى الجميع'));
  }
+ if(String(m.sender_id)===String(uid)||(me.display_name==='A'&&me.is_admin===true))actions.append(B('حذف',()=>deleteOwnMessage(m),'danger bm-mini-delete','حذف الرسالة لدى الجميع'));
  actions.append(B('×',()=>bar.remove(),'bm-mini-close','إغلاق القائمة'));bar.append(actions);
  root.append(bar);
  const place=()=>{
