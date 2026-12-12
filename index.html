@@ -1779,15 +1779,14 @@ async function setUsername() {
 
         // 9. تشغيل الأنظمة الفرعية (تم استبدال العام بالخاص لضمان الخصوصية)
         startInactivityTimer();
-        loadRecentPrivateMessages(); // تحميل أرشيف رسائل الموظفين فوراً
-        startMessageListener();
+        // Legacy shared-room history is retained in Supabase, not opened by the coworker mail interface.
         setupPresenceAndTyping();
         setupMomentsNotifications();
         loadMoments(); // تشغيل جلب المنشورات
         checkAdminStatus(); 
         checkUnreadOnLogin();
-        setupStaffNotifications();
-        hookVoiceRealtimeEvents();
+        // Shared-room message notifications are replaced by the coworker mail module.
+        // Coworker calls use the authenticated mail session instead of the shared voice room.
         if(username.toUpperCase() !== 'A') { try { localStorage.setItem('beauty_staff_remembered_name_v1',username); } catch {} }
 
     } catch (error) {
@@ -1874,7 +1873,7 @@ function closeVisitorLog() {
 }
 
 
-function exitChat() { clearStaffRememberedName(); location.reload(); }
+function exitChat() { clearStaffRememberedName(); if(window.signOutCoworkerMail) window.signOutCoworkerMail().finally(()=>location.reload()); else location.reload(); }
 
 
 
@@ -5523,7 +5522,7 @@ setInterval(function() {
 <div class="staff-nav-bar" style="width: 100%; position: sticky; top: 0; z-index: 1000; background: #1a1a1a; border-bottom: 1px solid #333; height: 60px; display: flex; justify-content: space-around; align-items: center;">
     
     <!-- زر الرسائل (💬) المحدث -->
-    <button class="staff-nav-btn" id="msg-btn-main" title="بريد زملاء العمل" aria-label="بريد زملاء العمل" onclick="showPrivateGroupChat(); stopPulse(this)" style="position: relative; font-size: 1.4rem; background: none; border: none; color: #fff; cursor: pointer;">
+    <button class="staff-nav-btn" id="msg-btn-main" title="بريد زملاء العمل" aria-label="بريد زملاء العمل" onclick="openCoworkerMail(); stopPulse(this)" style="position: relative; font-size: 1.4rem; background: none; border: none; color: #fff; cursor: pointer;">
         💬 <span class="mail-nav-label">بريد زملاء العمل</span><div id="msg-badge" style="display:none; position:absolute; top:-5px; right:5px; background:red; color:white; border-radius:50%; width:18px; height:18px; font-size:10px; display:none; align-items:center; justify-content:center; border:2px solid #1a1a1a;">0</div>
     </button>
 
@@ -5701,5 +5700,6 @@ function clearStaffRememberedName() {
     }
 })();
 </script>
+<script src="./coworker-mail.js?v=1"></script>
 </body>
     </html>
