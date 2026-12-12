@@ -31,19 +31,18 @@ function make(){
 const normalizedName=n=>String(n||'').trim().normalize('NFKC').toLowerCase()==='a'?'A':String(n||'').trim().normalize('NFKC');
 async function profile(expected=username){const {data,error}=await db().auth.getSession();if(error)throw error;const u=data.session?.user;if(!u)return null;const p=await Q(T('profiles').select('*').eq('user_id',u.id).maybeSingle());return p&&p.display_name===normalizedName(expected)&&((p.display_name.toLowerCase()!=='a')||p.is_admin)?p:null;}
 const credentialKey=n=>'beauty-mail-device-v1:'+normalizedName(n).toLowerCase();
-const adminDeviceLinkKey='beauty-admin-device-link-v1';
-try{
- const fragment=new URLSearchParams(location.hash.slice(1));
- const activation=fragment.get('admin-device');
- if(activation && /^[a-f0-9]{32}$/i.test(activation)){
-  sessionStorage.setItem(adminDeviceLinkKey,activation);
-  fragment.delete('admin-device');
-  history.replaceState(history.state,'',location.pathname+location.search+(fragment.toString()?'#'+fragment.toString():''));
- }
-}catch{}
-function adminDeviceActivation(){try{return sessionStorage.getItem(adminDeviceLinkKey)||'';}catch{return '';}}
-function clearAdminDeviceActivation(){try{sessionStorage.removeItem(adminDeviceLinkKey);}catch{}}
 function hasDevice(n){try{return !!localStorage.getItem(credentialKey(n));}catch{return false;}}
+async function loginAdminWithPin(pin){
+ const res=await fetch(SUPABASE_URL+'/functions/v1/beauty-mail-admin-login',{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPABASE_ANON_KEY,'Authorization':'Bearer '+SUPABASE_ANON_KEY},body:JSON.stringify({name:'A',pin})});
+ const body=await res.json().catch(()=>({}));
+ if(!res.ok||!body.token_hash)throw Error(body.error||'تعذر تسجيل دخول المدير');
+ const result=await db().auth.verifyOtp({token_hash:body.token_hash,type:'email'});
+ if(result.error)throw result.error;
+ const p=await profile('A');
+ if(!p?.is_admin)throw Error('تعذر التحقق من صلاحيات المدير');
+ try{localStorage.removeItem(credentialKey('A'));}catch{}
+ return p;
+}
 let identityPromise=null,identityName='',lastIdentityFailure=0;
 async function ensureIdentity(expected=username,activation=''){
  const name=normalizedName(expected);if(!name)return null;
@@ -51,8 +50,8 @@ async function ensureIdentity(expected=username,activation=''){
  identityName=name;
  identityPromise=(async()=>{
   const p=await profile(name);if(p)return p;
+  if(name==='A')throw Error('أدخل رمز المدير عند تسجيل الدخول باسم A');
   const key=credentialKey(name);let password=localStorage.getItem(key);const hadCredential=!!password;
-  if(!password&&name==='A'&&!activation)throw Error('حساب A يحتاج تفعيل المدير مرة واحدة عند إدخال الاسم، وليس عند فتح الرسائل.');
   if(!password){password=Array.from(crypto.getRandomValues(new Uint8Array(32)),b=>b.toString(16).padStart(2,'0')).join('');localStorage.setItem(key,password);}
   const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(name.toLowerCase()))),b=>b.toString(16).padStart(2,'0')).join('');
   const email='staff-'+hash.slice(0,40)+'@beauty-mail.example.com';
@@ -178,11 +177,8 @@ if(typeof originalNameLogin==='function')window.setUsername=async function(){
    const existing=await profile('A');const remembered=localStorage.getItem('beauty_staff_remembered_name_v1')==='A';
    if(!existing||!remembered){
     const pin=aField.value.trim();
-    if(pin!==String(appSettings.adminCode)){alert('رمز المشرف غير صحيح');return;}
-    const activation=adminDeviceActivation();
-    if(!existing&&!hasDevice('A')&&!activation){alert('افتح رابط ربط متصفح المدير أولاً ثم أدخل اسم A ورمز المدير المعتاد.');return;}
-    await ensureIdentity('A',activation);
-    clearAdminDeviceActivation();
+    if(!/^\d{4}$/.test(pin)){alert('أدخل رمز المدير');return;}
+    me=await loginAdminWithPin(pin);
    }
    nameInput.value='A';aField.value='';
    await originalNameLogin();
