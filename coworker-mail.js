@@ -324,6 +324,14 @@ if(typeof originalNameLogin==='function')window.setUsername=async function(){
   if(username===name){safe(async()=>{me=await ensureIdentity(name);await directory();await syncUnread();})();}
  }
 };
+window.refreshCoworkerDirectory=async()=>{
+ const p=await profile(username);if(!p)return;
+ me=p;rooms=[];mailSummaries.clear();renderSig='';
+ await directory();
+ if(root?.isConnected&&root.style.display==='flex'){
+  if(room)await refreshThread();else{ensureListUI();drawMailDirectory();await refreshList();}
+ }
+};
 window.openCoworkerMail=safe(open);window.closeCoworkerMail=()=>{cancelRecording();mediaUrls.clear();cacheUid='';rooms=[];rows=[];people=[];mailVisitors=[];mailSummaries.clear();if(root?.isConnected){root.style.display='none';clearInterval(poll);room=null;me=null;}};
 const modal=$('settings-modal');if(modal)new MutationObserver(()=>{if(modal.style.display==='flex')safe(settings)();}).observe(modal,{attributes:true,attributeFilter:['style']});
 window.addEventListener('pagehide',()=>{stopRing();stream?.getTracks().forEach(t=>t.stop());peer?.destroy();});
