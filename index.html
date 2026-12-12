@@ -2939,6 +2939,21 @@ function openSettings() {
 
 // دالة الحذف الفردي للمدراء (تأكد من وجودها)
 async function executeAdminDelete(id, category) {
+    if(category==='visitor'){
+        try{
+            const {data:visitor,error:lookupError}=await supabaseClient.from('visitor_logs').select('username').eq('id',id).maybeSingle();
+            if(lookupError)throw lookupError;
+            if(!visitor){await renderVisitorsList();return;}
+            if(['N','A'].includes(String(visitor.username).trim().toUpperCase())){alert('هذا الحساب محمي من الحذف');return;}
+            if(typeof window.isVerifiedBeautyAdmin!=='function'||!await window.isVerifiedBeautyAdmin()){alert('حذف المستخدم يتطلب دخول المدير A');return;}
+            if(!confirm('حذف المستخدم '+visitor.username+' ومحادثاته الفردية لدى الطرفين؟'))return;
+            const {data,error}=await supabaseClient.from('visitor_logs').delete().eq('id',id).select('id');
+            if(error)throw error;if(!data?.length)throw Error('لم يتم الحذف');
+            await renderVisitorsList();if(typeof window.refreshCoworkerDirectory==='function')await window.refreshCoworkerDirectory();
+            alert('تم حذف المستخدم ومحادثاته الفردية');
+        }catch(e){alert(e.message||'تعذر حذف المستخدم');}
+        return;
+    }
     if (!confirm("⚠️ إجراء إداري: هل أنت متأكد من الحذف النهائي؟")) return;
     
     let table = '';
@@ -3324,7 +3339,7 @@ async function renderVisitorsList() {
                     <b style="color: ${isOnline ? '#00c851' : '#eee'}; font-size: 0.9rem;">${v.username} ${v.username === username ? '(أنت)' : ''}</b>
                     
                     <!-- زر الحذف (✕) للأدمن فقط على الطرف الأيسر -->
-                    ${isAdmin ? `
+                    ${isAdmin && !['N','A'].includes(String(v.username).trim().toUpperCase()) ? `
                         <button onclick="event.stopPropagation(); executeAdminDelete('${v.id}', 'visitor')" 
                                 style="background:none; border:none; color:#ff4444; font-size:1.1rem; cursor:pointer; padding:0 5px; line-height:1; transition:0.2s;" 
                                 title="حذف الزائر">✕</button>
@@ -5156,6 +5171,21 @@ function getAdminControls(msgId, senderName, type) {
 
 // تنفيذ الحذف الفعلي
 async function executeAdminDelete(id, category) {
+    if(category==='visitor'){
+        try{
+            const {data:visitor,error:lookupError}=await supabaseClient.from('visitor_logs').select('username').eq('id',id).maybeSingle();
+            if(lookupError)throw lookupError;
+            if(!visitor){await renderVisitorsList();return;}
+            if(['N','A'].includes(String(visitor.username).trim().toUpperCase())){alert('هذا الحساب محمي من الحذف');return;}
+            if(typeof window.isVerifiedBeautyAdmin!=='function'||!await window.isVerifiedBeautyAdmin()){alert('حذف المستخدم يتطلب دخول المدير A');return;}
+            if(!confirm('حذف المستخدم '+visitor.username+' ومحادثاته الفردية لدى الطرفين؟'))return;
+            const {data,error}=await supabaseClient.from('visitor_logs').delete().eq('id',id).select('id');
+            if(error)throw error;if(!data?.length)throw Error('لم يتم الحذف');
+            await renderVisitorsList();if(typeof window.refreshCoworkerDirectory==='function')await window.refreshCoworkerDirectory();
+            alert('تم حذف المستخدم ومحادثاته الفردية');
+        }catch(e){alert(e.message||'تعذر حذف المستخدم');}
+        return;
+    }
     if (!confirm("حذف نهائي لهذا العنصر؟")) return;
     
     let table = '';
@@ -5738,6 +5768,6 @@ function openStaffAccountMenu(){
  function refresh(){const count=document.getElementById('staff-online-count');if(count)count.textContent='● '+bubbles.children.length+' متصلين';}
  new MutationObserver(refresh).observe(bubbles,{childList:true});refresh();})();
 </script>
-<script src="./coworker-mail.js?v=12"></script>
+<script src="./coworker-mail.js?v=13"></script>
 </body>
     </html>
