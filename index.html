@@ -1054,6 +1054,22 @@ body { background-color: var(--bg-dark); color: var(--text-light); overflow-x: h
 #staff-moments-interface .staff-video-tools button{width:32px;height:32px;background:#171819dd;color:#d8bd83;border:1px solid #6a5a40;border-radius:9px;font-size:20px;cursor:pointer}
 #staff-moments-interface .staff-video-tools button:last-child{color:#ff9595}
 #private-chat-interface .message:not(.message-hold-active) .msg-actions{display:none!important}
+</style><style id="beauty-neon-staff-only">
+#staff-moments-interface .staff-neon-header{position:sticky;top:0;z-index:1000;background:#101112;padding:7px 10px 9px;flex-shrink:0}
+#staff-moments-interface .staff-neon-utilities{display:flex;gap:9px;align-items:center;padding:0 3px 8px;color:#d9d9d9;font-size:12px}
+#staff-moments-interface .staff-neon-utilities span{flex:1;font-weight:500}
+#staff-moments-interface .staff-neon-utilities button{background:none;color:#eee;border:0;min-width:28px;height:30px;cursor:pointer;font-size:19px}
+#staff-moments-interface .beauty-neon-nav,#bm-root .beauty-neon-nav{display:flex;align-items:stretch;gap:0;margin:0 auto;width:100%;max-width:720px;background:linear-gradient(180deg,#191516,#0d0d0e);border:1px solid #ff4b4b;border-radius:18px;box-shadow:0 0 5px #ff2828,0 0 12px #f0000055,inset 0 0 8px #fa000025;padding:5px;min-height:68px}
+#bm-root .beauty-neon-nav{width:calc(100% - 20px);margin:10px auto 7px;flex-shrink:0}
+#staff-moments-interface .neon-nav-item,#bm-root .neon-nav-item{position:relative;flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:5px;min-width:0;min-height:56px;padding:6px 4px;background:transparent;color:#f4f4f4;border:1px solid transparent;border-radius:13px;font:inherit;font-size:12px;line-height:1.2;cursor:pointer;box-shadow:none;transition:background .18s,box-shadow .18s}
+#staff-moments-interface .neon-nav-item:not(:last-child):after,#bm-root .neon-nav-item:not(:last-child):after{content:"";position:absolute;inset-inline-end:-1px;top:12px;bottom:12px;width:1px;background:#ffffff1c;pointer-events:none}
+#staff-moments-interface .neon-nav-item svg,#bm-root .neon-nav-item svg{width:25px;height:25px;filter:drop-shadow(0 0 1px #fff6)}
+#staff-moments-interface .neon-nav-item.active,#bm-root .neon-nav-item.active{border-color:#ff6565;background:linear-gradient(180deg,#68080988,#b1090933);box-shadow:0 0 9px #ff2929aa,inset 0 0 12px #ff202044}
+#staff-moments-interface .neon-nav-item:active,#bm-root .neon-nav-item:active{background:#720c0c99}
+#staff-moments-interface .neon-badge{position:absolute;top:2px;left:calc(50% + 9px);background:#e90000;color:white;font-weight:bold;font-size:11px;border-radius:8px;min-width:18px;height:18px;padding:0 4px;align-items:center;justify-content:center}
+#beauty-a-pin[hidden]{display:none!important}
+#beauty-a-pin{margin-top:8px}
+@media(prefers-reduced-motion:reduce){#staff-moments-interface .neon-nav-item,#bm-root .neon-nav-item{transition:none}}
 </style></head>
 
 
@@ -5519,17 +5535,19 @@ setInterval(function() {
 
 <div id="staff-moments-interface" class="modal-overlay" style="display: none; flex-direction: column; padding: 0; background: #000;">
     
-<div class="staff-nav-bar" style="width: 100%; position: sticky; top: 0; z-index: 1000; background: #1a1a1a; border-bottom: 1px solid #333; height: 60px; display: flex; justify-content: space-around; align-items: center;">
-    
-    <!-- زر الرسائل (💬) المحدث -->
-    <button class="staff-nav-btn" id="msg-btn-main" title="بريد زملاء العمل" aria-label="بريد زملاء العمل" onclick="openCoworkerMail(); stopPulse(this)" style="position: relative; font-size: 1.4rem; background: none; border: none; color: #fff; cursor: pointer;">
-        💬 <span class="mail-nav-label">بريد زملاء العمل</span><div id="msg-badge" style="display:none; position:absolute; top:-5px; right:5px; background:red; color:white; border-radius:50%; width:18px; height:18px; font-size:10px; display:none; align-items:center; justify-content:center; border:2px solid #1a1a1a;">0</div>
-    </button>
-
-<!-- تغيير الزر في شريط التنقل -->
-<button class="staff-nav-btn" onclick="toggleVisitorsSidebar()" title="الزملاء" aria-label="الزملاء" style="font-size: 1.4rem; background: none; border: none; color: #fff; cursor: pointer;">👥 <span class="mail-nav-label">الزملاء</span></button>
-
-<!-- هيكل القائمة الجانبية الجديد -->
+<div class="staff-neon-header">
+  <div class="staff-neon-utilities">
+    <button type="button" onclick="closeStaffMoments()" title="العودة للمجلة">‹</button>
+    <span>يوميات الموظفين</span>
+    <button type="button" onclick="checkSettingsAccess()" title="الإعدادات" aria-label="الإعدادات">⚙</button>
+    <button type="button" onclick="if(confirm('هل تريد تسجيل الخروج؟')) exitChat()" title="تسجيل الخروج">⇥</button>
+  </div>
+  <nav class="beauty-neon-nav" aria-label="تنقل الموظفين">
+    <button type="button" class="neon-nav-item" id="msg-btn-main" title="بريد زملاء العمل" aria-label="بريد زملاء العمل" onclick="openCoworkerMail(); stopPulse(this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.8 8 10 10 0 0 1-3.6-.7L4 21l1.2-4A7.4 7.4 0 0 1 3 11.5 8.5 8.5 0 0 1 12 3a8.5 8.5 0 0 1 9 8.5Z"/><path d="M8 12h.01M12 12h.01M16 12h.01"/></svg><span>الرسائل</span><div class="neon-badge" id="msg-badge" style="display:none">0</div></button>
+    <button type="button" class="neon-nav-item" id="bell-btn-main" title="التنبيهات" aria-label="التنبيهات" onclick="setStaffNavActive(this);handleNotificationClick();stopPulse(this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><span>التنبيهات</span><div class="neon-badge" id="notify-badge" style="display:none">0</div></button>
+    <button type="button" class="neon-nav-item" id="staff-colleagues-button" title="الزملاء" aria-label="الزملاء" onclick="setStaffNavActive(this);toggleVisitorsSidebar()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="7" r="3"/><path d="M6 21v-3a6 6 0 0 1 12 0v3ZM4 7a2.5 2.5 0 1 0 0 5m16-5a2.5 2.5 0 1 1 0 5M2 20v-3a4 4 0 0 1 3-4m17 7v-3a4 4 0 0 0-3-4"/></svg><span>الزملاء</span></button>
+  </nav>
+</div>
 <div id="visitors-sidebar" class="visitors-sidebar">
     <div class="visitors-header">
         <h3 style="color: var(--primary-color); font-size: 1.1rem;">سجل الزوار والزملاء</h3>
@@ -5539,17 +5557,6 @@ setInterval(function() {
         <!-- سيتم تعبئته برمجياً -->
     </div>
 </div>
-
-
-    <!-- زر الجرس (🔔) المحدث -->
-    <button class="staff-nav-btn" id="bell-btn-main" title="الإشعارات" aria-label="الإشعارات" onclick="handleNotificationClick(); stopPulse(this)" style="position: relative; font-size: 1.4rem; background: none; border: none; color: #fff; cursor: pointer;">
-        🔔 <span class="mail-nav-label">الإشعارات</span><div id="notify-badge" style="display:none; position:absolute; top:-5px; right:5px; background:red; color:white; border-radius:50%; width:18px; height:18px; font-size:10px; display:none; align-items:center; justify-content:center; border:2px solid #1a1a1a;">0</div>
-    </button>
-
-    <button class="staff-nav-btn" onclick="if(confirm('هل تريد تسجيل الخروج؟')) exitChat()" title="تسجيل الخروج" aria-label="تسجيل الخروج" style="color:#aaa;font-size:1.2rem;background:none;border:none;cursor:pointer;">⇥ <span class="mail-nav-label">خروج</span></button>
-    <button class="staff-nav-btn" onclick="closeStaffMoments()" title="العودة للمجلة" aria-label="العودة للمجلة" style="color:#ff4444;font-size:1.4rem;background:none;border:none;cursor:pointer;">✕</button>
-</div>
-
     <div style="flex: 1; overflow-y: auto; width: 100%; max-width: 600px; margin: 0 auto; background: #121212;" id="moments-scroll-container">
         
         <div id="staff-online-bubbles" style="display: flex; gap: 12px; padding: 15px; background: #151515; overflow-x: auto; border-bottom: 8px solid #000; scrollbar-width: none;"></div>
@@ -5675,7 +5682,7 @@ function clearStaffRememberedName() {
         if(modal.style.display!=='flex' || busy)return;
         let saved='';
         try { saved=localStorage.getItem('beauty_staff_remembered_name_v1')||''; } catch {}
-        if(!saved || saved.toUpperCase()==='A')return;
+        if(!saved)return;
         busy=true;
         try {
             if(username===saved){
@@ -5700,6 +5707,7 @@ function clearStaffRememberedName() {
     }
 })();
 </script>
-<script src="./coworker-mail.js?v=1"></script>
+<script>function setStaffNavActive(btn){document.querySelectorAll("#staff-moments-interface .neon-nav-item").forEach(x=>x.classList.toggle("active",x===btn));}</script>
+<script src="./coworker-mail.js?v=2"></script>
 </body>
     </html>
