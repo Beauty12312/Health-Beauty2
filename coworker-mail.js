@@ -38,7 +38,7 @@ async function ensureIdentity(expected=username,activation=''){
  identityName=name;
  identityPromise=(async()=>{
   const p=await profile(name);if(p)return p;
-  const key=credentialKey(name);let password=localStorage.getItem(key);
+  const key=credentialKey(name);let password=localStorage.getItem(key);const hadCredential=!!password;
   if(!password&&name==='A'&&!activation)throw Error('حساب A يحتاج تفعيل المدير مرة واحدة عند إدخال الاسم، وليس عند فتح الرسائل.');
   if(!password){password=Array.from(crypto.getRandomValues(new Uint8Array(32)),b=>b.toString(16).padStart(2,'0')).join('');localStorage.setItem(key,password);}
   const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(name.toLowerCase()))),b=>b.toString(16).padStart(2,'0')).join('');
@@ -48,7 +48,7 @@ async function ensureIdentity(expected=username,activation=''){
   if(result.error){
    const res=await fetch(SUPABASE_URL+'/functions/v1/beauty-mail-enroll',{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPABASE_ANON_KEY,'Authorization':'Bearer '+SUPABASE_ANON_KEY},body:JSON.stringify({name,password,activation})});
    const body=await res.json().catch(()=>({}));
-   if(!res.ok){if(name==='A'&&activation&&!hasDevice(name))localStorage.removeItem(key);throw Error(body.error||'تعذر تفعيل البريد من الخادم');}
+   if(!res.ok){if(name==='A'&&activation&&!hadCredential)localStorage.removeItem(key);throw Error(body.error||'تعذر تفعيل البريد من الخادم');}
    result=await db().auth.signInWithPassword({email:body.email||email,password});
    if(result.error)throw result.error;
   }
@@ -62,7 +62,7 @@ function close(){if(call||invite){error('أنه الاتصال أولاً');retu
 async function signOut(){clearStaffRememberedName();exitChat();}
 function showIdentityStatus(message){
  room=null;header();form.hidden=true;quote.hidden=true;main.replaceChildren();
- const box=N('div','bm-login');box.append(N('h3','','بريد زملاء العمل'),N('p','',message),B('إعادة المحاولة',open),B('رجوع إلى اليوميات',close));main.append(box);
+ const box=N('div','bm-login');box.append(N('h3','','بريد زملاء العمل'),N('p','',message),B('إعادة المحاولة',open),B('رجوع إلى اليوميات',close));if(normalizedName(username)==='A')box.append(B('العودة إلى تسجيل الاسم',signOut));main.append(box);
 }
 async function open(){if(!username)return;make();$('staff-moments-interface').style.display='none';$('private-chat-interface').style.display='none';root.style.display='flex';notice.textContent='';room=null;header();form.hidden=true;main.replaceChildren(N('p','','جاري فتح المحادثات…'));try{me=await ensureIdentity();await showList();startPoll();}catch(e){showIdentityStatus(e.message||'تعذر فتح البريد');}}
 function startPoll(){clearInterval(poll);poll=setInterval(safe(async()=>{if(!root?.isConnected){clearInterval(poll);await leaveCall();return;}if(!me||root.style.display!=='flex')return;await syncCalls();if(!document.hidden&&!busy){if(room)await refreshThread();else await refreshList();}}),2500);}
@@ -138,7 +138,7 @@ if(typeof originalNameLogin==='function')window.setUsername=async function(){
    const existing=await profile('A');const remembered=localStorage.getItem('beauty_staff_remembered_name_v1')==='A';
    if(!existing||!remembered){
     const pin=aField.value.trim();
-    if(hasDevice('A')&&pin!==String(appSettings.adminCode)&&!/^\w{32}$/.test(pin)){alert('رمز المشرف غير صحيح');return;}
+    if(hasDevice('A')&&pin!==String(appSettings.adminCode)){alert('رمز المشرف غير صحيح');return;}
     if(!hasDevice('A')&&!pin){alert('أدخل رمز تفعيل حساب A لمرة واحدة');return;}
     await ensureIdentity('A',pin);
    }
