@@ -11,20 +11,60 @@ const error=e=>{console.error('Coworker mail',e);if(notice)notice.textContent=e?
 const safe=f=>async(...args)=>{try{await f(...args);}catch(e){error(e);}};
 const B=(text,fn,cls='',title=text)=>{const b=N('button',cls,text);b.type='button';b.title=title;b.setAttribute('aria-label',title);b.onclick=safe(fn);return b;};
 function time(t){const d=new Date(t);if(!Number.isFinite(+d))return '';const opts={hour:'2-digit',minute:'2-digit'};if(d.toDateString()!==new Date().toDateString())Object.assign(opts,{day:'numeric',month:'short',year:'numeric'});return d.toLocaleString('ar-EG',opts);}
+function makeMailNavigation(){
+ const bar=N('nav','beauty-neon-nav bm-neon-nav');
+ const items=[
+  ['messages','الرسائل','<path d="M21 11.5a8.4 8.4 0 0 1-8.8 8 9.8 9.8 0 0 1-3.6-.7L4 21l1.2-4A7.4 7.4 0 0 1 3 11.5 8.5 8.5 0 0 1 12 3a8.5 8.5 0 0 1 9 8.5Z"/><path d="M8 12h.01M12 12h.01M16 12h.01"/>',()=>{if(room)showList();}],
+  ['notifications','التنبيهات','<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/>',()=>{close();if(root.style.display==='none')handleNotificationClick();}],
+  ['colleagues','الزملاء','<circle cx="12" cy="7" r="3"/><path d="M6 21v-3a6 6 0 0 1 12 0v3ZM4 7a2.5 2.5 0 1 0 0 5m16-5a2.5 2.5 0 1 1 0 5M2 20v-3a4 4 0 0 1 3-4m17 7v-3a4 4 0 0 0-3-4"/>',()=>{close();if(root.style.display==='none')toggleVisitorsSidebar();}]
+ ];
+ for(const [key,label,path,fn] of items){const b=B('',fn,'neon-nav-item'+(key==='messages'?' active':''),label);b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+path+'</svg><span>'+label+'</span>';bar.append(b);}
+ return bar;
+}
 function make(){
  if(root?.isConnected)return;
  const css=N('style');css.textContent='#bm-root{position:fixed;inset:0;z-index:18000;display:none;flex-direction:column;background:#101112;color:#eee;direction:rtl;height:100dvh;padding-bottom:env(safe-area-inset-bottom);font-family:Tajawal,Arial,sans-serif}#bm-root *{box-sizing:border-box}#bm-root button,.bm-call button{font:inherit;cursor:pointer;border:1px solid #474137;background:#232426;color:#e2c88e;border-radius:9px;padding:7px 10px;min-height:36px}#bm-root button.danger,.bm-call .danger{color:#ff8989}#bm-root input{font:inherit;color:#fff;background:#222426;border:1px solid #514a3d;border-radius:10px;padding:10px;min-width:0}#bm-root h3{margin:0;color:#e2c88e;font-size:16px}#bm-root .bm-head,#bm-root form.bm-compose{display:flex;align-items:center;gap:6px;padding:9px;background:#1b1c1e;border-bottom:1px solid #36332e;flex-shrink:0}#bm-root .bm-head h3{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#bm-root .bm-main{flex:1;min-height:0;overflow:auto;width:100%;max-width:740px;margin:0 auto;padding:12px}#bm-root .bm-row{display:flex;gap:7px;align-items:center;border-bottom:1px solid #36332e;padding:9px 0}#bm-root .bm-row>button:first-child{flex:1;text-align:right;border:0;background:transparent}#bm-root .bm-bubble{position:relative;background:#292b2d;color:#eee;border-radius:16px;padding:10px 12px;max-width:81%;width:fit-content;margin:12px 0;overflow-wrap:anywhere;white-space:pre-wrap;touch-action:pan-y;-webkit-touch-callout:none;user-select:none}#bm-root .bm-mine{background:#d8bd83;color:#201b12;margin-right:auto}#bm-root .bm-meta{font-size:10px;font-weight:300;opacity:.8;text-align:left;margin-top:5px}#bm-root .bm-quote{border-inline-start:3px solid #a48b54;padding:5px 8px;font-size:12px;margin-bottom:6px;cursor:pointer}#bm-root .bm-emoji{position:absolute;z-index:2;bottom:100%;inset-inline-start:0;background:#222426;border:1px solid #61543e;border-radius:15px;padding:5px;display:flex;flex-wrap:wrap;width:max-content;max-width:min(85vw,330px);box-shadow:0 6px 18px #0008}#bm-root .bm-emoji button{border:0;padding:4px 6px;min-width:30px}#bm-root .bm-compose input{flex:1;font-size:16px}#bm-root .bm-notice{color:#d8bd83;font-size:12px;padding:5px 12px}#bm-root .bm-notice:empty{display:none}#bm-root .bm-reply{display:flex;align-items:center;gap:8px;background:#29251f;color:#d8bd83;padding:8px 12px;font-size:12px}#bm-root .bm-login{display:grid;gap:12px;max-width:420px;margin:25px auto;padding:14px}#bm-root .bm-login p{font-size:13px;color:#aaa;line-height:1.6}#bm-root [hidden]{display:none!important}.bm-call{position:fixed;inset:0;z-index:25000;background:#101112f5;color:#eee;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:14px;padding:18px;direction:rtl}.bm-call .media{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:700px}.bm-call video{width:min(43vw,240px);max-height:180px;background:#000;border-radius:10px}';document.head.append(css);
  root=N('section');root.id='bm-root';head=N('div','bm-head');main=N('div','bm-main');notice=N('div','bm-notice');notice.setAttribute('role','status');quote=N('div','bm-reply');quote.hidden=true;form=N('form','bm-compose');form.hidden=true;input=N('input');input.placeholder='اكتب رسالة…';input.maxLength=10000;input.autocomplete='off';const send=B('➤',()=>{},'','إرسال');send.type='submit';form.append(input,send);form.onsubmit=e=>{e.preventDefault();safe(sendMessage)();};
- root.append(head,notice,main,quote,form);document.body.append(root);root.addEventListener('pointerdown',e=>{unlockAudio();if(!e.target.closest('.bm-bubble'))clearMenus();});
+ root.append(makeMailNavigation(),head,notice,main,quote,form);document.body.append(root);root.addEventListener('pointerdown',e=>{unlockAudio();if(!e.target.closest('.bm-bubble'))clearMenus();});
 }
-async function profile(){const {data,error}=await db().auth.getSession();if(error)throw error;const u=data.session?.user;if(!u)return null;const p=await Q(T('profiles').select('*').eq('user_id',u.id).maybeSingle());return p&&p.display_name===username&&((p.display_name.toLowerCase()!=='a')||p.is_admin)?p:null;}
+const normalizedName=n=>String(n||'').trim().normalize('NFKC').toLowerCase()==='a'?'A':String(n||'').trim().normalize('NFKC');
+async function profile(expected=username){const {data,error}=await db().auth.getSession();if(error)throw error;const u=data.session?.user;if(!u)return null;const p=await Q(T('profiles').select('*').eq('user_id',u.id).maybeSingle());return p&&p.display_name===normalizedName(expected)&&((p.display_name.toLowerCase()!=='a')||p.is_admin)?p:null;}
+const credentialKey=n=>'beauty-mail-device-v1:'+normalizedName(n).toLowerCase();
+function hasDevice(n){try{return !!localStorage.getItem(credentialKey(n));}catch{return false;}}
+let identityPromise=null,identityName='',lastIdentityFailure=0;
+async function ensureIdentity(expected=username,activation=''){
+ const name=normalizedName(expected);if(!name)return null;
+ if(identityPromise&&identityName===name)return identityPromise;
+ identityName=name;
+ identityPromise=(async()=>{
+  const p=await profile(name);if(p)return p;
+  const key=credentialKey(name);let password=localStorage.getItem(key);
+  if(!password&&name==='A'&&!activation)throw Error('حساب A يحتاج تفعيل المدير مرة واحدة عند إدخال الاسم، وليس عند فتح الرسائل.');
+  if(!password){password=Array.from(crypto.getRandomValues(new Uint8Array(32)),b=>b.toString(16).padStart(2,'0')).join('');localStorage.setItem(key,password);}
+  const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(name.toLowerCase()))),b=>b.toString(16).padStart(2,'0')).join('');
+  const email='staff-'+hash.slice(0,40)+'@beauty-mail.example.com';
+  const old=await db().auth.getSession();if(old.data.session)await db().auth.signOut({scope:'local'});
+  let result=await db().auth.signInWithPassword({email,password});
+  if(result.error){
+   const res=await fetch(SUPABASE_URL+'/functions/v1/beauty-mail-enroll',{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPABASE_ANON_KEY,'Authorization':'Bearer '+SUPABASE_ANON_KEY},body:JSON.stringify({name,password,activation})});
+   const body=await res.json().catch(()=>({}));
+   if(!res.ok){if(name==='A'&&activation&&!hasDevice(name))localStorage.removeItem(key);throw Error(body.error||'تعذر تفعيل البريد من الخادم');}
+   result=await db().auth.signInWithPassword({email:body.email||email,password});
+   if(result.error)throw result.error;
+  }
+  const next=await profile(name);if(!next)throw Error('تعذر ربط اسم المستخدم بالمتصفح');return next;
+ })();
+ try{return await identityPromise;}finally{identityPromise=null;identityName='';}
+}
+
 function header(){head.replaceChildren(B('‹',room?showList:close,'','رجوع'),N('h3','',room?roomTitle(room):'بريد زملاء العمل'));if(room){head.append(B('📞',()=>startCall('audio'),'','اتصال صوتي'));if(video)head.append(B('🎥',()=>startCall('video'),'','اتصال فيديو'));head.append(B('⋯',()=>roomMenu(room),'','خيارات المحادثة'));}else head.append(B('خروج',signOut,'','تسجيل الخروج'));}
 function close(){if(call||invite){error('أنه الاتصال أولاً');return;}++epoch;clearInterval(poll);poll=null;room=null;reply=null;me=null;root.style.display='none';openStaffMoments();}
 async function signOut(){clearStaffRememberedName();exitChat();}
-function login(){
- room=null;header();form.hidden=true;quote.hidden=true;main.replaceChildren();const f=N('form','bm-login');const email=N('input'),pass=N('input');email.type='email';email.placeholder='البريد الإلكتروني';email.required=true;email.autocomplete='username';pass.type='password';pass.placeholder='كلمة مرور الحساب';pass.required=true;pass.autocomplete='current-password';const go=B('دخول',()=>{});go.type='submit';f.append(N('h3','','تفعيل البريد الخاص'),N('p','','أدخل الحساب الموثق المرتبط باسمك. حسابات البريد يفعّلها المدير لحماية الأسماء والمحادثات.'),email,pass,go);main.append(f);f.onsubmit=async e=>{e.preventDefault();if(go.disabled)return;go.disabled=true;try{await Q(db().auth.signInWithPassword({email:email.value.trim(),password:pass.value}));me=await profile();if(!me){await db().auth.signOut({scope:'local'});throw Error('هذا الحساب غير مرتبط بالاسم الحالي. راجع المدير.');}pass.value='';notice.textContent='';await showList();startPoll();}catch(e){error(e);}finally{go.disabled=false;}};
+function showIdentityStatus(message){
+ room=null;header();form.hidden=true;quote.hidden=true;main.replaceChildren();
+ const box=N('div','bm-login');box.append(N('h3','','بريد زملاء العمل'),N('p','',message),B('إعادة المحاولة',open),B('رجوع إلى اليوميات',close));main.append(box);
 }
-async function open(){if(!username)return;make();$('staff-moments-interface').style.display='none';$('private-chat-interface').style.display='none';root.style.display='flex';notice.textContent='';room=null;me=await profile();if(!me){login();return;}await showList();startPoll();}
+async function open(){if(!username)return;make();$('staff-moments-interface').style.display='none';$('private-chat-interface').style.display='none';root.style.display='flex';notice.textContent='';room=null;header();form.hidden=true;main.replaceChildren(N('p','','جاري فتح المحادثات…'));try{me=await ensureIdentity();await showList();startPoll();}catch(e){showIdentityStatus(e.message||'تعذر فتح البريد');}}
 function startPoll(){clearInterval(poll);poll=setInterval(safe(async()=>{if(!root?.isConnected){clearInterval(poll);await leaveCall();return;}if(!me||root.style.display!=='flex')return;await syncCalls();if(!document.hidden&&!busy){if(room)await refreshThread();else await refreshList();}}),2500);}
 async function directory(){people=await Q(T('profiles').select('*').order('display_name'))||[];const c=await Q(T('config').select('video_enabled').eq('id',1).maybeSingle());const old=video;video=!!c?.video_enabled;if(old!==video&&room)header();}
 async function showList(){++epoch;room=null;reply=null;form.hidden=true;quote.hidden=true;renderSig='';header();await refreshList();}
@@ -74,7 +114,7 @@ async function backgroundTick(){
  if(!mailOpen&&staff?.style.display!=='flex'&&!call)return;
  backgroundBusy=true;
  try{
-  if(!me){me=await profile();if(!me)return;await directory();}
+  if(!me){if(Date.now()-lastIdentityFailure<60000)return;try{me=await ensureIdentity();}catch(e){lastIdentityFailure=Date.now();return;}if(!me)return;await directory();}
   await syncUnread();
   if(!mailOpen){await directory();await syncCalls();}
  }catch(e){console.warn('Coworker background',e?.message);}finally{backgroundBusy=false;}
@@ -82,6 +122,36 @@ async function backgroundTick(){
 setInterval(backgroundTick,4500);
 $('staff-moments-interface')?.addEventListener('pointerdown',unlockAudio);
 window.signOutCoworkerMail=async()=>{try{await leaveCall();}finally{await db().auth.signOut({scope:'local'});me=null;}};
+const originalNameLogin=window.setUsername;
+const nameInput=$('username-input');
+const aField=N('input');aField.id='beauty-a-pin';aField.type='password';aField.autocomplete='off';aField.className='decoy-input';aField.hidden=true;
+if(nameInput){
+ nameInput.after(aField);
+ const refreshAdminField=()=>{const a=normalizedName(nameInput.value)==='A';aField.hidden=!a;if(a)aField.placeholder=hasDevice('A')?'رمز المشرف':'رمز تفعيل A (مرة واحدة)';else aField.value='';};
+ nameInput.addEventListener('input',refreshAdminField);
+ new MutationObserver(()=>{if($('name-modal').style.display==='flex')refreshAdminField();}).observe($('name-modal'),{attributes:true,attributeFilter:['style']});
+}
+if(typeof originalNameLogin==='function')window.setUsername=async function(){
+ const name=normalizedName(nameInput?.value);
+ if(name==='A'){
+  try{
+   const existing=await profile('A');const remembered=localStorage.getItem('beauty_staff_remembered_name_v1')==='A';
+   if(!existing||!remembered){
+    const pin=aField.value.trim();
+    if(hasDevice('A')&&pin!==String(appSettings.adminCode)&&!/^\w{32}$/.test(pin)){alert('رمز المشرف غير صحيح');return;}
+    if(!hasDevice('A')&&!pin){alert('أدخل رمز تفعيل حساب A لمرة واحدة');return;}
+    await ensureIdentity('A',pin);
+   }
+   nameInput.value='A';aField.value='';
+   await originalNameLogin();
+   if(username==='A')localStorage.setItem('beauty_staff_remembered_name_v1','A');
+  }catch(e){alert(e.message||'تعذر التحقق من حساب A');}
+ }else{
+  if(nameInput)nameInput.value=name;
+  await originalNameLogin();
+  if(username===name){safe(async()=>{me=await ensureIdentity(name);await directory();await syncUnread();})();}
+ }
+};
 window.openCoworkerMail=safe(open);window.closeCoworkerMail=()=>{if(root?.isConnected){root.style.display='none';clearInterval(poll);room=null;me=null;}};
 const modal=$('settings-modal');if(modal)new MutationObserver(()=>{if(modal.style.display==='flex')safe(settings)();}).observe(modal,{attributes:true,attributeFilter:['style']});
 window.addEventListener('pagehide',()=>{stopRing();stream?.getTracks().forEach(t=>t.stop());peer?.destroy();});
