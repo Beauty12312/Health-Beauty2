@@ -3945,6 +3945,7 @@ async function loadMoments() {
         .order('created_at', { ascending: false });
 
     if (error) return;
+    const canModerate= username==='A' && typeof window.isVerifiedBeautyAdmin==='function' && await window.isVerifiedBeautyAdmin();
 
     const drafts = new Map(Array.from(feed.querySelectorAll('input[id^="input-comment-"]')).map(input=>[input.id,{value:input.value,focused:document.activeElement===input}]));
     feed.innerHTML = '';
@@ -3973,10 +3974,10 @@ async function loadMoments() {
         const hasYoutube = m.content && m.content.match(/(?:youtube\.com|youtu\.be)/);
 
         let headerActionsHtml = '';
-        if (isMine) {
+        if (isMine || canModerate) {
             headerActionsHtml = `
                 <div style="display: flex; gap: 5px;">
-                    <button onclick="editMoment(${m.id})" style="background: #2a2a2a; border: 1px solid #444; color: #fff; border-radius: 6px; padding: 2px 8px; cursor: pointer; font-size: 0.75rem;">✏️ تعديل</button>
+                    ${isMine ? `<button onclick="editMoment(${m.id})" style="background: #2a2a2a; border: 1px solid #444; color: #fff; border-radius: 6px; padding: 2px 8px; cursor: pointer; font-size: 0.75rem;">✏️ تعديل</button>` : ""}
                     <button onclick="deleteMoment(${m.id})" style="background: rgba(220,53,69,0.1); border: 1px solid rgba(220,53,69,0.5); color: #ff4d4d; border-radius: 6px; padding: 2px 8px; cursor: pointer; font-size: 0.75rem;">✕ حذف</button>
                 </div>
             `;
@@ -4015,9 +4016,9 @@ async function loadMoments() {
                             </div>
                             <time class="staff-comment-time">${staffEscape(staffSoftTime(c.created_at || c.time))}</time>
                             <button type="button" class="comment-reply-link" onclick="selectStaffCommentReply(${m.id}, ${index})">↩ رد</button>
-                            ${isCommentMine ? `
+                            ${(isCommentMine || canModerate) ? `
                                 <div style="margin-top: 3px; display: flex; gap: 12px; padding-right: 5px;">
-                                    <small onclick="enableCommentEdit(${m.id}, ${index})" style="color: #666; cursor: pointer; font-size: 0.7rem;">تعديل</small>
+                                    ${isCommentMine ? `<small onclick="enableCommentEdit(${m.id}, ${index})" style="color: #999; cursor: pointer; font-size: 0.7rem;">تعديل</small>` : ""}
                                     <small onclick="deleteComment(${m.id}, ${index})" style="color: #a04040; cursor: pointer; font-size: 0.7rem;">حذف</small>
                                 </div>
                             ` : ''}
@@ -4132,6 +4133,7 @@ async function submitNewComment(momentId) {
     input.placeholder = "جاري إرسال تعليقك...";
 
     try {
+        await window.ensureBeautyStaffSession();
         // 4. جلب التعليقات الحالية من قاعدة البيانات
         let { data: moment, error: fetchError } = await supabaseClient
             .from('staff_moments')
@@ -4213,9 +4215,13 @@ async function removeStaffMomentVideo(id) {
     }catch(e){alert(e.message||'تعذر حذف الفيديو');}
 }
 async function deleteMoment(id) {
-    if (!confirm("هل أنت متأكد من حذف هذا المنشور نهائياً؟")) return;
-    const { error } = await supabaseClient.from('staff_moments').delete().eq('id', id);
-    if (!error) loadMoments();
+    if(!confirm('حذف هذا المنشور نهائياً؟'))return;
+    try{
+      await window.ensureBeautyStaffSession();
+      const {data,error}=await supabaseClient.from('staff_moments').delete().eq('id',id).select('id');
+      if(error)throw error;if(!data?.length)throw Error('المنشور غير موجود أو لا تملك صلاحية الحذف');
+      await loadMoments();await refreshStaffCommentNotifications();
+    }catch(e){alert(e.message||'تعذر حذف المنشور');}
 }
 
 
@@ -4291,6 +4297,7 @@ async function addMomentComment(id) {
     if (!commentText || commentText.trim() === "") return;
 
     try {
+        await window.ensureBeautyStaffSession();
         // جلب التعليقات الحالية أولاً
         let { data: moment } = await supabaseClient
             .from('staff_moments')
@@ -4372,27 +4379,39 @@ function enableCommentEdit(momentId, index) {
 }
 
 // 3. حفظ التعديل في قاعدة البيانات
-async function saveCommentEdit(momentId, index) {
-    const newText = document.getElementById(`edit-input-${momentId}-${index}`).value.trim();
-    if (!newText) return;
-
-    const { data: moment } = await supabaseClient.from('staff_moments').select('comments').eq('id', momentId).single();
-    let currentComments = moment.comments;
-
-    currentComments[index].text = newText;
-
-    await supabaseClient.from('staff_moments').update({ comments: currentComments }).eq('id', momentId);
-    loadMoments();
+async function saveCommentEdit(momentId,index) {
+ const newText=document.getElementById('edit-input-'+momentId+'-'+index)?.value.trim();
+ const key=document.getElementById('comment-'+momentId+'-'+index)?.dataset.commentKey;
+ if(!newText||!key)return;
+ try{
+  const p=await window.ensureBeautyStaffSession();
+  const {data:moment,error}=await supabaseClient.from('staff_moments').select('comments').eq('id',momentId).single();if(error)throw error;
+  const comments=Array.isArray(moment.comments)?moment.comments:[];
+  const i=comments.findIndex((c,j)=>staffCommentKey(c,j)===key);
+  if(i<0||comments[i].user!==p.display_name)throw Error('تعذر العثور على تعليقك');
+  const next=comments.map((c,j)=>j===i?{...c,text:newText}:c);
+  const result=await supabaseClient.from('staff_moments').update({comments:next}).eq('id',momentId).eq('comments',JSON.stringify(comments)).select('id');
+  if(result.error)throw result.error;if(!result.data?.length)throw Error('تغيرت التعليقات، حاول مجدداً');
+  await loadMoments();
+ }catch(e){alert(e.message||'تعذر تعديل التعليق');}
 }
 
 // 4. حذف التعليق
-async function deleteComment(momentId, index) {
-    if (!confirm("حذف التعليق؟")) return;
-    const { data: moment } = await supabaseClient.from('staff_moments').select('comments').eq('id', momentId).single();
-    let currentComments = moment.comments;
-    currentComments.splice(index, 1);
-    await supabaseClient.from('staff_moments').update({ comments: currentComments }).eq('id', momentId);
-    loadMoments();
+async function deleteComment(momentId,index) {
+ const row=document.getElementById('comment-'+momentId+'-'+index),key=row?.dataset.commentKey;
+ if(!key||!confirm('حذف هذا التعليق لدى الجميع؟'))return;
+ try{
+  const p=await window.ensureBeautyStaffSession();
+  const {data:moment,error}=await supabaseClient.from('staff_moments').select('comments').eq('id',momentId).single();if(error)throw error;
+  const comments=Array.isArray(moment.comments)?moment.comments:[];
+  const i=comments.findIndex((c,j)=>staffCommentKey(c,j)===key);
+  if(i<0)throw Error('تغيرت قائمة التعليقات، حاول مجدداً');
+  if(comments[i].user!==p.display_name&&!(p.display_name==='A'&&p.is_admin))throw Error('لا تملك صلاحية الحذف');
+  const next=comments.filter((_,j)=>j!==i);
+  const result=await supabaseClient.from('staff_moments').update({comments:next}).eq('id',momentId).eq('comments',JSON.stringify(comments)).select('id');
+  if(result.error)throw result.error;if(!result.data?.length)throw Error('وصل تعليق جديد، حدّث القائمة وحاول مجدداً');
+  await loadMoments();await refreshStaffCommentNotifications();
+ }catch(e){alert(e.message||'تعذر حذف التعليق');await loadMoments();}
 }
 
 // متغيرات عالمية للعدادات
@@ -5334,17 +5353,7 @@ async function executeAdminDelete(id, category) {
 // bubble.innerHTML += adminTools;
 
 // تفعيل ميزة حذف التعليقات بشكل منفرد للأدمن
-async function deleteCommentAdmin(momentId, commentIndex) {
-    if (!currentAdmins.includes(username)) return;
-    if (!confirm("حذف هذا التعليق بصفتك مديراً؟")) return;
-
-    const { data } = await supabaseClient.from('staff_moments').select('comments').eq('id', momentId).single();
-    let comments = data.comments;
-    comments.splice(commentIndex, 1);
-
-    await supabaseClient.from('staff_moments').update({ comments: comments }).eq('id', momentId);
-    loadMoments();
-}
+async function deleteCommentAdmin(momentId,commentIndex){return deleteComment(momentId,commentIndex);}
 
 function executeSmartExit() {
     if (!appSettings.inactivityEnabled) return;
@@ -5894,6 +5903,6 @@ function openStaffAccountMenu(){
  function refresh(){const count=document.getElementById('staff-online-count');if(count)count.textContent='● '+bubbles.children.length+' متصلين';}
  new MutationObserver(refresh).observe(bubbles,{childList:true});refresh();})();
 </script>
-<script src="./coworker-mail.js?v=23"></script>
+<script src="./coworker-mail.js?v=24"></script>
 </body>
     </html>
