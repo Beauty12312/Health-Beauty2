@@ -1042,6 +1042,11 @@ body { background-color: var(--bg-dark); color: var(--text-light); overflow-x: h
 .staff-notif-row b{color:#d8bd83;font-size:13px}
 .staff-notif-row p{font-size:13px;margin-top:4px;overflow-wrap:anywhere}
 .staff-notif-close{width:100%;padding:12px;border:none;color:#eee;background:#303033;cursor:pointer}
+</style><style id="staff-gesture-style">
+.reaction-picker-fast{position:absolute;background:#252629;border:1px solid #544b3d;border-radius:24px;padding:4px 8px;display:flex;gap:3px;box-shadow:0 5px 18px #0008;z-index:2000;max-width:calc(100vw - 42px);touch-action:manipulation}
+.reaction-picker-fast button{border:0;background:transparent;padding:5px 4px;min-width:32px;min-height:36px;font-size:21px;cursor:pointer}
+.reaction-picker-fast button:active{transform:scale(1.16)}
+.message-hold-active .msg-actions{z-index:2001!important}
 </style></head>
 
 
@@ -2407,57 +2412,73 @@ function appendMessageToUI(sender, content, type, color, isMine, isHistory, msgI
     msgDiv.style.padding = "0";
     msgDiv.style.overflow = "visible"; 
 
-    // --- ميزة الرد والسحب (امتياز أصلي) ---
-    let startX = 0;
-    msgDiv.addEventListener('touchstart', (e) => { startX = e.touches[0].clientX; }, {passive: true});
-    msgDiv.addEventListener('touchmove', (e) => {
-        let moveX = e.touches[0].clientX - startX;
-        if (moveX < -50) { 
-            msgDiv.style.transform = `translateX(${moveX}px)`;
-            if (moveX < -80) { setReply(sender, content, msgId); msgDiv.style.transform = "translateX(0)"; }
+    // Swipe horizontally to reply; long press to reveal the emoji picker.
+    let gesture=null, holdTimer=null, suppressClickUntil=0;
+    function dismissMessageTools() {
+        msgDiv.querySelector('.reaction-picker-fast')?.remove();
+        const actions=msgDiv.querySelector('.msg-actions');
+        if(actions)actions.style.display='none';
+        msgDiv.classList.remove('message-hold-active');
+    }
+    function showMessageTools() {
+        if(!msgId || !msgDiv.isConnected)return;
+        document.querySelectorAll('.message-hold-active').forEach(el=>{
+            if(el!==msgDiv){el.querySelector('.reaction-picker-fast')?.remove();const a=el.querySelector('.msg-actions');if(a)a.style.display='none';el.classList.remove('message-hold-active');}
+        });
+        if(msgDiv.querySelector('.reaction-picker-fast'))return;
+        const picker=document.createElement('div');
+        picker.className='reaction-picker-fast';
+        picker.setAttribute('role','group');picker.setAttribute('aria-label','تفاعلات الرسالة');
+        for(const emoji of ['❤️','😂','👍','🔥','😮','😢']){
+            const btn=document.createElement('button');btn.type='button';btn.textContent=emoji;btn.setAttribute('aria-label','تفاعل '+emoji);
+            btn.onclick=e=>{e.stopPropagation();addReaction(msgId,emoji,isPrivate);dismissMessageTools();};picker.append(btn);
         }
-    }, {passive: true});
-    msgDiv.addEventListener('touchend', () => { msgDiv.style.transform = "translateX(0)"; });
-
-    // --- ظهور أدوات التحكم عند التحويم (امتياز أصلي) ---
-    msgDiv.onmouseenter = () => {
-        if(!msgDiv.querySelector('.quick-reply-btn')) {
-            const btn = document.createElement('span');
-            btn.innerHTML = "↩️";
-            btn.className = "quick-reply-btn";
-            btn.style = `position:absolute; ${isMine ? 'right:10px' : 'left:10px'}; top:-20px; cursor:pointer; font-size:1.2rem; z-index:1000;`;
-            btn.onclick = () => setReply(sender, content, msgId);
-            msgDiv.appendChild(btn);
+        msgDiv.append(picker);msgDiv.classList.add('message-hold-active');
+        const actions=msgDiv.querySelector('.msg-actions');if(actions)actions.style.display='flex';
+        const bounds=msgDiv.getBoundingClientRect();
+        picker.style.top=bounds.top<105?'auto':'-49px';
+        picker.style.bottom=bounds.top<105?'-49px':'auto';
+        picker.style[isMine?'left':'right']='10px';
+        suppressClickUntil=Date.now()+350;
+    }
+    function clearHold(){clearTimeout(holdTimer);holdTimer=null;}
+    msgDiv.addEventListener('pointerdown',e=>{
+        if(e.button!==0 || e.target.closest('button,a,audio,video,.reaction-picker-fast,.msg-actions'))return;
+        gesture={id:e.pointerId,x:e.clientX,y:e.clientY,swipe:false,held:false,invalid:false};
+        clearHold();
+        holdTimer=setTimeout(()=>{
+            if(!gesture||gesture.invalid||gesture.swipe)return;
+            gesture.held=true;showMessageTools();
+        },480);
+    });
+    msgDiv.addEventListener('pointermove',e=>{
+        if(!gesture || gesture.id!==e.pointerId || gesture.held || gesture.invalid)return;
+        const dx=e.clientX-gesture.x,dy=e.clientY-gesture.y;
+        if(Math.abs(dx)>10||Math.abs(dy)>10)clearHold();
+        if(Math.abs(dy)>15 && Math.abs(dy)>Math.abs(dx)){gesture.invalid=true;msgDiv.style.transform='';return;}
+        if(Math.abs(dx)>15 && Math.abs(dx)>Math.abs(dy)*1.4){
+            gesture.swipe=true;dismissMessageTools();
+            msgDiv.style.transform='translateX('+Math.max(-76,Math.min(76,dx))+'px)';
         }
-        if(!msgDiv.querySelector('.reaction-picker-fast')) {
-            const picker = document.createElement('div');
-            picker.className = 'reaction-picker-fast';
-            picker.style = `position:absolute; top:-45px; ${isMine ? 'left:0' : 'right:0'}; background:#252525; border:1px solid #444; border-radius:20px; padding:5px 10px; display:flex; gap:8px; box-shadow:0 5px 15px rgba(0,0,0,0.5); z-index:2000;`;
-            const emojis = ['❤️', '😂', '👍', '🔥', '😮', '😢'];
-            emojis.forEach(emo => {
-                const span = document.createElement('span');
-                span.innerText = emo;
-                span.style = "cursor:pointer; font-size:1.3rem; transition:0.2s; display:inline-block;";
-                span.onclick = (e) => { 
-                    e.stopPropagation(); 
-                    addReaction(msgId, emo, isPrivate); 
-                    picker.remove(); 
-                };
-                picker.appendChild(span);
-            });
-            msgDiv.appendChild(picker);
+    });
+    function finishGesture(e,cancelled=false){
+        clearHold();
+        if(!gesture||gesture.id!==e.pointerId)return;
+        const dx=e.clientX-gesture.x,dy=e.clientY-gesture.y;
+        if(!cancelled&&!gesture.held&&!gesture.invalid&&gesture.swipe&&Math.abs(dx)>=55&&Math.abs(dx)>Math.abs(dy)*1.4){
+            dismissMessageTools();setReply(sender,content,msgId);suppressClickUntil=Date.now()+350;
         }
-        const actions = msgDiv.querySelector('.msg-actions');
-        if (actions) actions.style.display = 'flex';
-    };
-
-    msgDiv.onmouseleave = () => {
-        const b = msgDiv.querySelector('.quick-reply-btn'); if(b) b.remove();
-        const p = msgDiv.querySelector('.reaction-picker-fast'); if(p) p.remove();
-        const actions = msgDiv.querySelector('.msg-actions');
-        if (actions) actions.style.display = 'none';
-    };
-
+        msgDiv.style.transform='';gesture=null;
+    }
+    msgDiv.addEventListener('pointerup',e=>finishGesture(e));
+    msgDiv.addEventListener('pointercancel',e=>finishGesture(e,true));
+    msgDiv.addEventListener('pointerleave',e=>{if(gesture&&e.pointerType==='mouse')finishGesture(e,true);});
+    msgDiv.addEventListener('contextmenu',e=>{if(e.target.closest('a,audio,video'))return;e.preventDefault();});
+    msgDiv.addEventListener('click',e=>{if(Date.now()<suppressClickUntil&&!e.target.closest('.reaction-picker-fast,.msg-actions')){e.preventDefault();e.stopPropagation();}},true);
+    msgDiv.tabIndex=0;
+    msgDiv.addEventListener('keydown',e=>{if(e.target!==msgDiv)return;if(e.key==='Escape')dismissMessageTools();if(e.key==='ContextMenu'||(e.shiftKey&&e.key==='F10')){e.preventDefault();showMessageTools();}if(e.altKey&&(e.key==='ArrowLeft'||e.key==='ArrowRight')){e.preventDefault();setReply(sender,content,msgId);}});
+    msgDiv.style.touchAction='pan-y';
+    msgDiv.style.webkitTouchCallout='none';
     // تحديد ما سيظهر داخل الدائرة (صورة أو أول حرف من الاسم)
     const userInitial = sender.charAt(0).toUpperCase();
     const hasCustomPhoto = (userAvatarFromDB && userAvatarFromDB.startsWith('http'));
@@ -2540,6 +2561,24 @@ function appendMessageToUI(sender, content, type, color, isMine, isHistory, msgI
         </div>`;
 
     chatBox.appendChild(msgDiv);
+
+    if(!window.staffMessageToolsBound){
+        window.staffMessageToolsBound=true;
+        document.addEventListener('pointerdown',e=>{
+            document.querySelectorAll('.message-hold-active').forEach(el=>{
+                if(!el.contains(e.target)){
+                    el.querySelector('.reaction-picker-fast')?.remove();
+                    const actions=el.querySelector('.msg-actions');if(actions)actions.style.display='none';
+                    el.classList.remove('message-hold-active');
+                }
+            });
+        });
+        document.addEventListener('scroll',e=>{
+            if(e.target?.id==='chat-box'||e.target?.id==='private-chat-box'){
+                document.querySelectorAll('.message-hold-active').forEach(el=>{el.querySelector('.reaction-picker-fast')?.remove();const a=el.querySelector('.msg-actions');if(a)a.style.display='none';el.classList.remove('message-hold-active');});
+            }
+        },true);
+    }
 
     // --- التفاعلات ---
     const reactionsDiv = document.createElement('div');
