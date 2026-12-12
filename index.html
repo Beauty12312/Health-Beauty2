@@ -5088,7 +5088,8 @@ async function checkAdminStatus() {
     if (!supabaseClient) return false;
     const { data } = await supabaseClient.from('admin_list').select('admin_name');
     if (data) {
-        currentAdmins = data.map(a => a.admin_name);
+        currentAdmins = data.map(a => a.admin_name).filter(n => String(n).toUpperCase() !== 'A');
+        if(username==='A' && typeof window.isVerifiedBeautyAdmin==='function' && await window.isVerifiedBeautyAdmin()) currentAdmins.push('A');
         // إذا كان المستخدم أدمن، أظهر له قسم الإدارة في الإعدادات
         if (currentAdmins.includes(username)) {
             const section = document.getElementById('admin-management-section');
@@ -5741,6 +5742,6 @@ function openStaffAccountMenu(){
  function refresh(){const count=document.getElementById('staff-online-count');if(count)count.textContent='● '+bubbles.children.length+' متصلين';}
  new MutationObserver(refresh).observe(bubbles,{childList:true});refresh();})();
 </script>
-<script src="./coworker-mail.js?v=5"></script>
+<script src="./coworker-mail.js?v=6"></script>
 </body>
     </html>
