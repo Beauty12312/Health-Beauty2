@@ -80,6 +80,7 @@ if(typeof originalSearchGate==='function')window.checkSecretCode=function(){
 let identityPromise=null,identityName='',lastIdentityFailure=0;
 async function ensureIdentity(expected=username,activation=''){
  const name=normalizedName(expected);if(!name)return null;
+ await requireStaffEntry(name);
  if(identityPromise&&identityName===name)return identityPromise;
  identityName=name;
  identityPromise=(async()=>{
@@ -386,6 +387,7 @@ if(nameInput){
 }
 if(typeof originalNameLogin==='function')window.setUsername=async function(){
  const name=normalizedName(nameInput?.value);
+ try{await requireStaffEntry(name);}catch(e){alert(e.message);return;}
  if(name==='A'){
   try{
    const existing=await profile('A');const remembered=localStorage.getItem('beauty_staff_remembered_name_v1')==='A';
