@@ -30,6 +30,7 @@ function make(){
 }
 const normalizedName=n=>String(n||'').trim().normalize('NFKC').toLowerCase()==='a'?'A':String(n||'').trim().normalize('NFKC');
 async function profile(expected=username){const {data,error}=await db().auth.getSession();if(error)throw error;const u=data.session?.user;if(!u)return null;const p=await Q(T('profiles').select('*').eq('user_id',u.id).maybeSingle());return p&&p.display_name===normalizedName(expected)&&((p.display_name.toLowerCase()!=='a')||p.is_admin)?p:null;}
+window.isVerifiedBeautyAdmin=async()=>{try{return !!(await profile('A'))?.is_admin;}catch{return false;}};
 const credentialKey=n=>'beauty-mail-device-v1:'+normalizedName(n).toLowerCase();
 function hasDevice(n){try{return !!localStorage.getItem(credentialKey(n));}catch{return false;}}
 async function loginAdminWithPin(pin){
