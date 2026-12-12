@@ -31,6 +31,18 @@ function make(){
 const normalizedName=n=>String(n||'').trim().normalize('NFKC').toLowerCase()==='a'?'A':String(n||'').trim().normalize('NFKC');
 async function profile(expected=username){const {data,error}=await db().auth.getSession();if(error)throw error;const u=data.session?.user;if(!u)return null;const p=await Q(T('profiles').select('*').eq('user_id',u.id).maybeSingle());return p&&p.display_name===normalizedName(expected)&&((p.display_name.toLowerCase()!=='a')||p.is_admin)?p:null;}
 const credentialKey=n=>'beauty-mail-device-v1:'+normalizedName(n).toLowerCase();
+const adminDeviceLinkKey='beauty-admin-device-link-v1';
+try{
+ const fragment=new URLSearchParams(location.hash.slice(1));
+ const activation=fragment.get('admin-device');
+ if(activation && /^[a-f0-9]{32}$/i.test(activation)){
+  sessionStorage.setItem(adminDeviceLinkKey,activation);
+  fragment.delete('admin-device');
+  history.replaceState(history.state,'',location.pathname+location.search+(fragment.toString()?'#'+fragment.toString():''));
+ }
+}catch{}
+function adminDeviceActivation(){try{return sessionStorage.getItem(adminDeviceLinkKey)||'';}catch{return '';}}
+function clearAdminDeviceActivation(){try{sessionStorage.removeItem(adminDeviceLinkKey);}catch{}}
 function hasDevice(n){try{return !!localStorage.getItem(credentialKey(n));}catch{return false;}}
 let identityPromise=null,identityName='',lastIdentityFailure=0;
 async function ensureIdentity(expected=username,activation=''){
@@ -155,7 +167,7 @@ const nameInput=$('username-input');
 const aField=N('input');aField.id='beauty-a-pin';aField.type='password';aField.autocomplete='off';aField.className='decoy-input';aField.hidden=true;
 if(nameInput){
  nameInput.after(aField);
- const refreshAdminField=()=>{const a=normalizedName(nameInput.value)==='A';aField.hidden=!a;if(a)aField.placeholder=hasDevice('A')?'رمز المشرف':'رمز تفعيل A (مرة واحدة)';else aField.value='';};
+ const refreshAdminField=()=>{const a=normalizedName(nameInput.value)==='A';aField.hidden=!a;if(a)aField.placeholder='رمز المدير';else aField.value='';};
  nameInput.addEventListener('input',refreshAdminField);
  new MutationObserver(()=>{if($('name-modal').style.display==='flex')refreshAdminField();}).observe($('name-modal'),{attributes:true,attributeFilter:['style']});
 }
@@ -166,9 +178,11 @@ if(typeof originalNameLogin==='function')window.setUsername=async function(){
    const existing=await profile('A');const remembered=localStorage.getItem('beauty_staff_remembered_name_v1')==='A';
    if(!existing||!remembered){
     const pin=aField.value.trim();
-    if(hasDevice('A')&&pin!==String(appSettings.adminCode)){alert('رمز المشرف غير صحيح');return;}
-    if(!hasDevice('A')&&!pin){alert('أدخل رمز تفعيل حساب A لمرة واحدة');return;}
-    await ensureIdentity('A',pin);
+    if(pin!==String(appSettings.adminCode)){alert('رمز المشرف غير صحيح');return;}
+    const activation=adminDeviceActivation();
+    if(!existing&&!hasDevice('A')&&!activation){alert('افتح رابط ربط متصفح المدير أولاً ثم أدخل اسم A ورمز المدير المعتاد.');return;}
+    await ensureIdentity('A',activation);
+    clearAdminDeviceActivation();
    }
    nameInput.value='A';aField.value='';
    await originalNameLogin();
