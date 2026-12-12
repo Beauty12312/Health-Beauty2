@@ -4,7 +4,7 @@
 const $=id=>document.getElementById(id),db=()=>supabaseClient,T=n=>db().from('beauty_mail_'+n);
 const Q=async p=>{const {data,error}=await p;if(error)throw error;return data;};
 const N=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e;};
-let root,head,main,form,input,notice,quote,me,room,people=[],rooms=[],rows=[],reply=null,poll=null,epoch=0,renderSig='',busy=false,video=false,call=null,peer=null,stream=null,connections=new Map(),callBox=null,callMedia=null,ringCtx=null,ringTimer=null,ringMode='',ignored=new Set(),invite=null,callBusy=false;
+let root,head,main,form,input,notice,quote,me,room,people=[],rooms=[],rows=[],reply=null,poll=null,epoch=0,renderSig='',busy=false,video=false,call=null,peer=null,stream=null,connections=new Map(),callBox=null,callMedia=null,ringCtx=null,ringTimer=null,ringMode='',ignored=new Set(),invite=null,callBusy=false,backgroundBusy=false,callSyncBusy=false;
 const label=id=>people.find(p=>p.user_id===id)?.display_name||'زميل';
 const roomTitle=r=>r.kind==='group'?(r.title||'مجموعة'):label(r.members.find(x=>x!==me.user_id));
 const error=e=>{console.error('Coworker mail',e);if(notice)notice.textContent=e?.message||String(e);};
@@ -20,7 +20,7 @@ function make(){
 async function profile(){const {data,error}=await db().auth.getSession();if(error)throw error;const u=data.session?.user;if(!u)return null;const p=await Q(T('profiles').select('*').eq('user_id',u.id).maybeSingle());return p&&p.display_name===username&&((p.display_name.toLowerCase()!=='a')||p.is_admin)?p:null;}
 function header(){head.replaceChildren(B('‹',room?showList:close,'','رجوع'),N('h3','',room?roomTitle(room):'بريد زملاء العمل'));if(room){head.append(B('📞',()=>startCall('audio'),'','اتصال صوتي'));if(video)head.append(B('🎥',()=>startCall('video'),'','اتصال فيديو'));head.append(B('⋯',()=>roomMenu(room),'','خيارات المحادثة'));}else head.append(B('خروج',signOut,'','تسجيل الخروج'));}
 function close(){if(call||invite){error('أنه الاتصال أولاً');return;}++epoch;clearInterval(poll);poll=null;room=null;reply=null;me=null;root.style.display='none';openStaffMoments();}
-async function signOut(){await leaveCall();await Q(db().auth.signOut({scope:'local'}));clearStaffRememberedName();exitChat();}
+async function signOut(){clearStaffRememberedName();exitChat();}
 function login(){
  room=null;header();form.hidden=true;quote.hidden=true;main.replaceChildren();const f=N('form','bm-login');const email=N('input'),pass=N('input');email.type='email';email.placeholder='البريد الإلكتروني';email.required=true;email.autocomplete='username';pass.type='password';pass.placeholder='كلمة مرور الحساب';pass.required=true;pass.autocomplete='current-password';const go=B('دخول',()=>{});go.type='submit';f.append(N('h3','','تفعيل البريد الخاص'),N('p','','أدخل الحساب الموثق المرتبط باسمك. حسابات البريد يفعّلها المدير لحماية الأسماء والمحادثات.'),email,pass,go);main.append(f);f.onsubmit=async e=>{e.preventDefault();if(go.disabled)return;go.disabled=true;try{await Q(db().auth.signInWithPassword({email:email.value.trim(),password:pass.value}));me=await profile();if(!me){await db().auth.signOut({scope:'local'});throw Error('هذا الحساب غير مرتبط بالاسم الحالي. راجع المدير.');}pass.value='';notice.textContent='';await showList();startPoll();}catch(e){error(e);}finally{go.disabled=false;}};
 }
@@ -52,10 +52,36 @@ async function liveMembers(id){return await Q(T('call_members').select('*').eq('
 async function joinCall(c,r){if(callBusy||call)return;callBusy=true;try{if(c.mode==='video'&&!video)throw Error('الفيديو معطل');if(!navigator.mediaDevices?.getUserMedia||!window.Peer)throw Error('الاتصال يحتاج HTTPS ومتصفحاً يدعم الميكروفون');stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:c.mode==='video'});const id='bm-'+crypto.randomUUID();peer=new Peer(id,{host:'0.peerjs.com',port:443,secure:true});await new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(Error('تعذر الاتصال بخادم المكالمات')),12000);peer.once('open',()=>{clearTimeout(timer);resolve();});peer.once('error',e=>{clearTimeout(timer);reject(e);});});call={...c,room:r,peerId:id};await Q(T('call_members').insert({call_id:c.id,user_id:me.user_id,peer_id:id}));peer.on('call',async mc=>{try{const ms=await liveMembers(c.id);if(!call||call.id!==c.id||!ms.some(x=>x.peer_id===mc.peer&&x.user_id!==me.user_id)){mc.close();return;}if(connections.has(mc.peer)){mc.close();return;}bindPeer(mc);mc.answer(stream);}catch{mc.close();}});callView(call);if(c.mode==='video')putMedia(id,stream,true);ring('outgoing');await syncCalls();}catch(e){await leaveCall();throw e;}finally{callBusy=false;}}
 function bindPeer(mc){connections.set(mc.peer,mc);mc.on('stream',s=>{stopRing();putMedia(mc.peer,s);});const clean=()=>{connections.delete(mc.peer);callMedia?.querySelector('[data-peer="'+CSS.escape(mc.peer)+'"]')?.remove();};mc.on('close',clean);mc.on('error',clean);}
 async function leaveCall(){const c=call;call=null;invite=null;stopRing();for(const v of connections.values())try{v.close();}catch{}connections.clear();if(peer){peer.destroy();peer=null;}stream?.getTracks().forEach(t=>t.stop());stream=null;callBox?.remove();callBox=null;callMedia=null;if(c&&me){await T('call_members').delete().eq('call_id',c.id).eq('user_id',me.user_id);ignored.add(c.id);}}
-async function syncCalls(){if(!me||callBusy)return;if(call){resetInactivityTimer();const c=call;const config=await Q(T('config').select('video_enabled').eq('id',1).maybeSingle());if(c.mode==='video'&&!config?.video_enabled){await leaveCall();return;}const r=await Q(T('rooms').select('id').eq('id',c.room_id).maybeSingle());if(!r){await leaveCall();return;}await Q(T('call_members').update({heartbeat_at:new Date().toISOString()}).eq('call_id',c.id).eq('user_id',me.user_id));const roster=await liveMembers(c.id);if(call!==c)return;const others=roster.filter(x=>x.user_id!==me.user_id);for(const [id,mc] of connections)if(!others.some(x=>x.peer_id===id))mc.close();for(const p of others)if(c.peerId<p.peer_id&&!connections.has(p.peer_id)&&peer?.open)bindPeer(peer.call(p.peer_id,stream));if(others.length)stopRing();return;}
+async function syncCalls(){if(!me||callBusy||callSyncBusy)return;callSyncBusy=true;try{if(call){resetInactivityTimer();const c=call;const config=await Q(T('config').select('video_enabled').eq('id',1).maybeSingle());if(c.mode==='video'&&!config?.video_enabled){await leaveCall();return;}const r=await Q(T('rooms').select('id').eq('id',c.room_id).maybeSingle());if(!r){await leaveCall();return;}await Q(T('call_members').update({heartbeat_at:new Date().toISOString()}).eq('call_id',c.id).eq('user_id',me.user_id));const roster=await liveMembers(c.id);if(call!==c)return;const others=roster.filter(x=>x.user_id!==me.user_id);for(const [id,mc] of connections)if(!others.some(x=>x.peer_id===id))mc.close();for(const p of others)if(c.peerId<p.peer_id&&!connections.has(p.peer_id)&&peer?.open)bindPeer(peer.call(p.peer_id,stream));if(others.length)stopRing();return;}
  const rs=await Q(T('rooms').select('*'))||[];rooms=rs;if(!rs.length)return;const cs=await Q(T('calls').select('*').in('room_id',rs.map(r=>r.id)).gt('created_at',new Date(Date.now()-8*3600000).toISOString()).order('created_at',{ascending:false}).limit(30))||[];if(invite){const live=await liveMembers(invite.call.id);if(live.length)return;invite=null;stopRing();callBox?.remove();callBox=null;}
- for(const c of cs){if(ignored.has(c.id)||c.initiator_id===me.user_id||(c.mode==='video'&&!video))continue;const roster=await liveMembers(c.id);if(roster.length&&!roster.some(x=>x.user_id===me.user_id)){const r=rs.find(r=>r.id===c.room_id);invite={call:c,room:r};callView({...c,room:r},true);ring('incoming');break;}}}
+ for(const c of cs){if(ignored.has(c.id)||c.initiator_id===me.user_id||(c.mode==='video'&&!video))continue;const roster=await liveMembers(c.id);if(roster.length&&!roster.some(x=>x.user_id===me.user_id)){const r=rs.find(r=>r.id===c.room_id);invite={call:c,room:r};callView({...c,room:r},true);ring('incoming');break;}}}finally{callSyncBusy=false;}}
 async function settings(){const modal=$('settings-modal');if(!modal||modal.style.display!=='flex')return;const box=modal.querySelector('.modal-box');if(!box)return;let row=$('bm-video-setting');if(!row){row=N('div');row.id='bm-video-setting';row.style.cssText='padding:12px;border-top:1px solid #494237;color:#d8bd83';box.append(row);}row.replaceChildren();const p=await profile();if(!p?.is_admin){row.append(N('p','','مكالمات الفيديو: تتطلب حساب مدير موثق في البريد.'));return;}const cfg=await Q(T('config').select('video_enabled').eq('id',1).single());const l=N('label'),c=N('input');c.type='checkbox';c.checked=cfg.video_enabled;l.append(c,N('span','',' تفعيل مكالمات الفيديو'));row.append(l);c.onchange=safe(async()=>{const old=!c.checked;c.disabled=true;try{const updated=await Q(T('config').update({video_enabled:c.checked}).eq('id',1).select('video_enabled').single());video=updated.video_enabled;c.checked=video;}catch(e){c.checked=old;error(e);alert('لم يتم حفظ الإعداد');}finally{c.disabled=false;}});}
+async function syncUnread(){
+ if(!me)return;
+ const rs=await Q(T('rooms').select('id'))||[];let total=0;
+ if(rs.length){
+  const ms=await Q(T('messages').select('id,room_id,beauty_mail_receipts(user_id,read_at)').in('room_id',rs.map(r=>r.id)).neq('sender_id',me.user_id).order('created_at',{ascending:false}).limit(200))||[];
+  const undelivered=ms.filter(m=>!m.beauty_mail_receipts?.some(x=>x.user_id===me.user_id));
+  if(undelivered.length)await Q(T('receipts').upsert(undelivered.map(m=>({message_id:m.id,user_id:me.user_id})),{ignoreDuplicates:true}));
+  total=ms.filter(m=>!m.beauty_mail_receipts?.some(x=>x.user_id===me.user_id&&x.read_at)).length;
+ }
+ const badge=$('msg-badge'),button=$('msg-btn-main');if(badge){badge.textContent=String(total);badge.style.display=total?'flex':'none';}button?.classList.toggle('pulse-active',total>0);unreadMsgs=total;
+}
+async function backgroundTick(){
+ if(backgroundBusy||!username)return;
+ const staff=$('staff-moments-interface');
+ const mailOpen=root?.isConnected&&root.style.display==='flex';
+ if(!mailOpen&&staff?.style.display!=='flex'&&!call)return;
+ backgroundBusy=true;
+ try{
+  if(!me){me=await profile();if(!me)return;await directory();}
+  await syncUnread();
+  if(!mailOpen){await directory();await syncCalls();}
+ }catch(e){console.warn('Coworker background',e?.message);}finally{backgroundBusy=false;}
+}
+setInterval(backgroundTick,4500);
+$('staff-moments-interface')?.addEventListener('pointerdown',unlockAudio);
+window.signOutCoworkerMail=async()=>{try{await leaveCall();}finally{await db().auth.signOut({scope:'local'});me=null;}};
 window.openCoworkerMail=safe(open);window.closeCoworkerMail=()=>{if(root?.isConnected){root.style.display='none';clearInterval(poll);room=null;me=null;}};
 const modal=$('settings-modal');if(modal)new MutationObserver(()=>{if(modal.style.display==='flex')safe(settings)();}).observe(modal,{attributes:true,attributeFilter:['style']});
 window.addEventListener('pagehide',()=>{stopRing();stream?.getTracks().forEach(t=>t.stop());peer?.destroy();});
