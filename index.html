@@ -1008,6 +1008,26 @@ body { background-color: var(--bg-dark); color: var(--text-light); overflow-x: h
 }
 
 
+</style><style id="classic-staff-refinement">
+#staff-moments-interface{--primary-color:#d8bd83;background:#101112!important}
+#staff-moments-interface .staff-nav-bar{background:#18191b!important;border-bottom:1px solid #39342b!important;height:72px!important;gap:8px;padding:6px 12px}
+.staff-nav-btn{min-height:44px;min-width:44px;justify-content:center;transition:color .18s,background .18s;border-radius:10px}
+.staff-nav-btn:hover{background:#262522;color:var(--primary-color)!important}
+.mail-nav-label{font-size:11px!important;line-height:1.3;font-weight:500!important;color:#d8bd83;white-space:nowrap}
+#moments-scroll-container{background:#101112!important;max-width:680px!important}
+#staff-online-bubbles{background:#18191b!important;border-bottom:1px solid #39342b!important}
+#moments-feed{padding:10px 12px 60px!important}
+.moment-card{background:#1c1e20!important;border:1px solid #39342b!important;border-radius:14px!important;box-shadow:none!important}
+.visitors-sidebar{width:min(390px,100vw);background:#151618;border-right:1px solid #39342b}
+.visitor-item{padding:15px 12px;border-color:#35332e}
+.entry-relative{color:#9dbaaa;font-size:12px;margin-top:4px}
+.visitor-item span{overflow-wrap:anywhere;line-height:1.6}
+#private-chat-interface{border:1px solid #39342b;min-height:0;background:#151618}
+#private-chat-interface .chat-box{min-height:0}
+#private-chat-interface .chat-input-area{padding:8px 10px;gap:8px}
+#private-msg-input{min-width:0;font-size:16px}
+@media(max-width:600px){#private-chat-interface{height:calc(100dvh - 100px);max-height:100dvh}.chat-tools{gap:10px;overflow-x:auto;justify-content:space-around}.chat-box{padding:12px}.visitors-sidebar{width:min(390px,100vw)}}
+@media(prefers-reduced-motion:reduce){.pulse-active,.status-online-pulse,.avatar-has-story{animation:none!important}}
 </style></head>
 
 
@@ -1196,11 +1216,11 @@ body { background-color: var(--bg-dark); color: var(--text-light); overflow-x: h
 
     <div class="online-users-bar" id="online-users-list-private">
 
-        <span style="color:#aaa; font-size:0.9rem;">قسم الموظفين والارشادات</span>
+        <span style="color:#aaa; font-size:0.9rem;">المحادثة المشتركة الحالية</span>
 
     </div><div class="chat-header" style="background:#171717; border-bottom:1px solid #443;">
 
-    <h3>قسم الموظفين للمجلة</h3>
+    <h3>بريد زملاء العمل</h3>
 
     <div>
     <button class="tool-btn" id="staff-moments-btn" title="يوميات الموظفين" onclick="openStaffMoments()" style="color: #FFD700; font-size: 1.3rem;">🔙</button>
@@ -1292,7 +1312,7 @@ body { background-color: var(--bg-dark); color: var(--text-light); overflow-x: h
 
     <div id="private-recording-status" style="display:none">جاري التسجيل...</div>
 
-    <input type="text" id="private-msg-input" placeholder="رسالة سرية..." disabled>
+    <input type="text" id="private-msg-input" placeholder="اكتب رسالة..." disabled>
 
     <button class="tool-btn" id="private-send-btn" onclick="handleSendMessageClick()" style="color: var(--primary-color); filter: none;">➤</button>
     
@@ -1773,6 +1793,19 @@ async function logVisitorEntry(name, currentPhoto) {
 }
 
 
+function formatStaffEntry(date, zone) {
+    const opts = {year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:true};
+    if (!Number.isFinite(date.getTime())) return 'غير معروف';
+    try { return new Intl.DateTimeFormat('ar-EG', zone ? {...opts,timeZone:zone} : opts).format(date); }
+    catch { return 'منطقة زمنية غير معروفة'; }
+}
+function staffEntryAgo(date) {
+    if (!Number.isFinite(date.getTime())) return 'غير معروف';
+    const mins=Math.max(0,Math.floor((Date.now()-date.getTime())/60000));
+    if(mins<1)return 'الآن';
+    const fmt=new Intl.RelativeTimeFormat('ar',{numeric:'always'});
+    return mins<60?fmt.format(-mins,'minute'):mins<1440?fmt.format(-Math.floor(mins/60),'hour'):fmt.format(-Math.floor(mins/1440),'day');
+}
 async function openVisitorLog() {
     if (!supabaseClient) return;
     document.getElementById('visitor-log-modal').style.display = 'flex';
@@ -1786,14 +1819,10 @@ async function openVisitorLog() {
             const dateObj = new Date(log.entry_time);
 
             // 1. توقيتك أنت (الجهاز الذي تشاهد منه الآن)
-            const myTime = dateObj.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+            const myTime = formatStaffEntry(dateObj);
 
             // 2. توقيت الزائر (بناءً على المنطقة الزمنية التي خزنها عند دخوله)
-            const visitorTime = dateObj.toLocaleTimeString('ar-EG', { 
-                hour: '2-digit', 
-                minute: '2-digit', 
-                timeZone: log.timezone || 'UTC' 
-            });
+            const visitorTime = log.timezone ? formatStaffEntry(dateObj, log.timezone) : 'غير معروف';
 
             const row = `
                 <tr style="border-bottom: 1px solid #333;">
@@ -3147,7 +3176,7 @@ async function renderVisitorsList() {
     }
 
     // 2. جلب حالة الأونلاين الحالية (Presence)
-    const onlineUsers = presenceChannel.presenceState();
+    const onlineUsers = presenceChannel ? presenceChannel.presenceState() : {};
     const onlineNames = [];
     for (const id in onlineUsers) {
         onlineNames.push(onlineUsers[id][0].user);
@@ -3176,12 +3205,8 @@ async function renderVisitorsList() {
 
         // معالجة الأوقات
         const entryDate = new Date(v.entry_time);
-        const myTime = entryDate.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
-        const visitorTime = entryDate.toLocaleTimeString('ar-EG', { 
-            hour: '2-digit', 
-            minute: '2-digit', 
-            timeZone: v.timezone || 'UTC' 
-        });
+        const myTime = formatStaffEntry(entryDate);
+        const visitorTime = v.timezone ? formatStaffEntry(entryDate, v.timezone) : 'غير معروف';
 
         // تحديد كلاسات الإطارات (الأولوية للستوري ثم الأونلاين)
         let borderClass = "";
@@ -3212,11 +3237,11 @@ async function renderVisitorsList() {
                     ` : ''}
                 </div>
                 <div style="font-size: 0.7rem; color: #777; margin-top: 4px;">
-                    🌍 ${v.timezone || 'غير معروف'}
+                    🌍 ${v.timezone || 'غير معروف'}<div class="entry-relative">${isOnline ? "متصل الآن" : "آخر دخول: " + staffEntryAgo(entryDate)}</div>
                 </div>
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin-top: 5px; font-size: 0.65rem;">
-                    <span style="color: #aaa;">🕒 وقتك: ${myTime}</span>
-                    <span style="color: var(--primary-color);">🕒 وقته: ${visitorTime}</span>
+                    <span style="color: #aaa;">بتوقيتك: ${myTime}</span>
+                    <span style="color: var(--primary-color);">بتوقيته: ${visitorTime}</span>
                 </div>
             </div>
         `;
@@ -3556,6 +3581,7 @@ function updateSeenStatus(msgId, viewerName, viewerPhoto) {
 
 function openStaffMoments() {
     if (!username) return alert("سجل دخولك أولاً!");
+    document.getElementById("private-chat-interface").style.display = "none";
     document.getElementById('staff-moments-interface').style.display = 'flex';
     loadMoments();
 }
@@ -5450,12 +5476,12 @@ setInterval(function() {
 <div class="staff-nav-bar" style="width: 100%; position: sticky; top: 0; z-index: 1000; background: #1a1a1a; border-bottom: 1px solid #333; height: 60px; display: flex; justify-content: space-around; align-items: center;">
     
     <!-- زر الرسائل (💬) المحدث -->
-    <button class="staff-nav-btn pulse-active" id="msg-btn-main" onclick="showPrivateGroupChat(); stopPulse(this)" style="position: relative; font-size: 1.4rem; background: none; border: none; color: #fff; cursor: pointer;">
-        💬 <div id="msg-badge" style="display:none; position:absolute; top:-5px; right:5px; background:red; color:white; border-radius:50%; width:18px; height:18px; font-size:10px; display:flex; align-items:center; justify-content:center; border:2px solid #1a1a1a;">0</div>
+    <button class="staff-nav-btn" id="msg-btn-main" title="بريد زملاء العمل" aria-label="بريد زملاء العمل" onclick="showPrivateGroupChat(); stopPulse(this)" style="position: relative; font-size: 1.4rem; background: none; border: none; color: #fff; cursor: pointer;">
+        💬 <span class="mail-nav-label">بريد زملاء العمل</span><div id="msg-badge" style="display:none; position:absolute; top:-5px; right:5px; background:red; color:white; border-radius:50%; width:18px; height:18px; font-size:10px; display:none; align-items:center; justify-content:center; border:2px solid #1a1a1a;">0</div>
     </button>
 
 <!-- تغيير الزر في شريط التنقل -->
-<button class="staff-nav-btn" onclick="toggleVisitorsSidebar()" style="font-size: 1.4rem; background: none; border: none; color: #fff; cursor: pointer;">👥</button>
+<button class="staff-nav-btn" onclick="toggleVisitorsSidebar()" title="الزملاء" aria-label="الزملاء" style="font-size: 1.4rem; background: none; border: none; color: #fff; cursor: pointer;">👥 <span class="mail-nav-label">الزملاء</span></button>
 
 <!-- هيكل القائمة الجانبية الجديد -->
 <div id="visitors-sidebar" class="visitors-sidebar">
@@ -5470,8 +5496,8 @@ setInterval(function() {
 
 
     <!-- زر الجرس (🔔) المحدث -->
-    <button class="staff-nav-btn pulse-active" id="bell-btn-main" onclick="handleNotificationClick(); stopPulse(this)" style="position: relative; font-size: 1.4rem; background: none; border: none; color: #fff; cursor: pointer;">
-        🔔 <div id="notify-badge" style="display:none; position:absolute; top:-5px; right:5px; background:red; color:white; border-radius:50%; width:18px; height:18px; font-size:10px; display:flex; align-items:center; justify-content:center; border:2px solid #1a1a1a;">0</div>
+    <button class="staff-nav-btn" id="bell-btn-main" title="الإشعارات" aria-label="الإشعارات" onclick="handleNotificationClick(); stopPulse(this)" style="position: relative; font-size: 1.4rem; background: none; border: none; color: #fff; cursor: pointer;">
+        🔔 <span class="mail-nav-label">الإشعارات</span><div id="notify-badge" style="display:none; position:absolute; top:-5px; right:5px; background:red; color:white; border-radius:50%; width:18px; height:18px; font-size:10px; display:none; align-items:center; justify-content:center; border:2px solid #1a1a1a;">0</div>
     </button>
 
     <button class="staff-nav-btn" onclick="closeStaffMoments()" style="color: #ff4444; font-size: 1.4rem; background: none; border: none; cursor: pointer;">✕</button>
