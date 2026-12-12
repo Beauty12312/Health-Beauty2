@@ -1850,7 +1850,7 @@ function enterChatMode() {
 
 
 async function setUsername() {
-    const nameIn = document.getElementById('username-input').value.trim();
+    const nameIn = document.getElementById('username-input').value.trim().normalize('NFKC');
     if (!nameIn) return alert("يجب كتابة اسم!");
 
     const currentTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -1861,7 +1861,8 @@ async function setUsername() {
             .from('visitor_logs')
             .select('*')
             .eq('username', nameIn)
-            .single();
+            .maybeSingle();
+        if(searchError)throw searchError;
 
         if (existingUser) {
             // 2. حماية الأسماء: التحقق من المنطقة الزمنية إذا كانت الميزة مفعلة
@@ -1870,17 +1871,13 @@ async function setUsername() {
                 return; 
             }
             
-            username = nameIn;
-            // 3. استعادة رابط الصورة الشخصية المخزن مسبقاً في المتغير العام
-            userPhoto = existingUser.photo_url || null; 
-            
-            // 4. تحديث وقت الدخول في قاعدة البيانات مع الحفاظ على الصورة
-            await logVisitorEntry(nameIn, userPhoto); 
+            const savedPhoto=existingUser.photo_url||null;
+            await logVisitorEntry(nameIn,savedPhoto);
+            username=nameIn;userPhoto=savedPhoto; 
         } else {
             // حالة مستخدم جديد لأول مرة
-            username = nameIn;
-            userPhoto = null;
-            await logVisitorEntry(nameIn, null); 
+            await logVisitorEntry(nameIn,null);
+            username=nameIn;userPhoto=null; 
         }
 
         // 5. إعداد لون المستخدم بناءً على اسمه (HSL)
@@ -1908,6 +1905,7 @@ async function setUsername() {
         startInactivityTimer();
         // Legacy shared-room history is retained in Supabase, not opened by the coworker mail interface.
         setupPresenceAndTyping();
+        startStaffDirectorySync();
         setupMomentsNotifications();
         loadMoments(); // تشغيل جلب المنشورات
         checkAdminStatus(); 
@@ -1915,36 +1913,53 @@ async function setUsername() {
         // Shared-room message notifications are replaced by the coworker mail module.
         // Coworker calls use the authenticated mail session instead of the shared voice room.
         if(username.toUpperCase() !== 'A') { try { localStorage.setItem('beauty_staff_remembered_name_v1',username); } catch {} }
+        return true;
 
     } catch (error) {
-        console.error("خطأ في عملية التحقق والدخول:", error);
+        console.error('خطأ في عملية التحقق والدخول:',error);
+        alert(error.message||'تعذر حفظ اسمك في سجل الزملاء. حاول مرة أخرى.');
+        return false;
     }
 }
 
 
 
-async function logVisitorEntry(name, currentPhoto) {
-    if (!supabaseClient) return;
-    
-    const now = new Date();
-    const entryTimeISO = now.toISOString();
-    const userTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-
-    try {
-        await supabaseClient.from('visitor_logs').upsert(
-            { 
-                username: name, 
-                entry_time: entryTimeISO,
-                timezone: userTimeZone,
-                photo_url: currentPhoto // إرسال الصورة الحالية لمنع مسحها
-            }, 
-            { onConflict: 'username' } 
-        );
-    } catch (e) {
-        console.log("خطأ في تسجيل الزائر:", e);
-    }
+async function logVisitorEntry(name,currentPhoto) {
+ if(!supabaseClient)throw Error('تعذر الاتصال بسجل الزملاء');
+ const {data,error}=await supabaseClient.from('visitor_logs').upsert({username:name,entry_time:new Date().toISOString(),timezone:Intl.DateTimeFormat().resolvedOptions().timeZone,photo_url:currentPhoto},{onConflict:'username'}).select('id,username').single();
+ if(error)throw error;
+ if(!data||data.username!==name)throw Error('لم يتم حفظ الاسم في سجل الزملاء');
+ return data;
 }
-
+let staffDirectoryChannel=null,staffDirectoryTimer=null,staffDirectoryPoll=null,staffDirectoryPending=false,staffRegisteredNames=null;
+function staffAreaVisible(){
+ return !!username&&['staff-moments-interface','bm-root','private-chat-interface','chat-interface'].some(id=>{const el=document.getElementById(id);return el&&el.style.display==='flex';});
+}
+async function refreshStaffRegistry(){
+ if(!staffAreaVisible()||staffDirectoryPending)return;
+ staffDirectoryPending=true;const activeName=username;
+ try{
+  const {data,error}=await supabaseClient.from('visitor_logs').select('username');
+  if(error||!data||username!==activeName||!staffAreaVisible())return;
+  const names=new Set(data.map(v=>v.username));const changed=!staffRegisteredNames||names.size!==staffRegisteredNames.size||[...names].some(n=>!staffRegisteredNames.has(n));staffRegisteredNames=names;
+  if(!names.has(activeName)){
+   clearStaffRememberedName();await presenceChannel?.untrack();
+   if(window.signOutCoworkerMail)await window.signOutCoworkerMail();
+   location.reload();return;
+  }
+  if(presenceChannel)updateOnlineUsersList(presenceChannel.presenceState());
+  if(document.getElementById('visitors-sidebar')?.classList.contains('open'))await renderVisitorsList(true);
+  if(changed&&typeof window.refreshCoworkerDirectory==='function')await window.refreshCoworkerDirectory();
+ }catch(e){console.warn('Staff registry refresh',e.message);}finally{staffDirectoryPending=false;}
+}
+function scheduleStaffRegistryRefresh(){clearTimeout(staffDirectoryTimer);staffDirectoryTimer=setTimeout(refreshStaffRegistry,120);}
+function startStaffDirectorySync(){
+ if(staffDirectoryChannel)return;
+ staffDirectoryChannel=supabaseClient.channel('staff-directory-live').on('postgres_changes',{event:'*',schema:'public',table:'visitor_logs'},scheduleStaffRegistryRefresh).subscribe(status=>{if(status==='SUBSCRIBED')scheduleStaffRegistryRefresh();});
+ staffDirectoryPoll=setInterval(()=>{if(!document.hidden&&staffAreaVisible())refreshStaffRegistry();},4000);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)scheduleStaffRegistryRefresh();});
+ scheduleStaffRegistryRefresh();
+}
 
 function formatStaffEntry(date, zone) {
     const opts = {year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:true};
@@ -2105,6 +2120,7 @@ function updateOnlineUsersList(state) {
     for (const id in state) {
         const userDetails = state[id][0];
         const uName = userDetails.user;
+        if(staffRegisteredNames&&!staffRegisteredNames.has(uName))continue;
         
         // جلب الصورة من البيانات المرسلة أو وضع صورة افتراضية
         const uPhoto = userDetails.photo || `https://ui-avatars.com/api/?name=${uName}&background=random&color=fff`;
@@ -3039,7 +3055,7 @@ async function executeAdminDelete(id, category) {
             if(!visitor){await renderVisitorsList();return;}
             if(['N','A'].includes(String(visitor.username).trim().toUpperCase())){alert('هذا الحساب محمي من الحذف');return;}
             if(typeof window.isVerifiedBeautyAdmin!=='function'||!await window.isVerifiedBeautyAdmin()){alert('حذف المستخدم يتطلب دخول المدير A');return;}
-            if(!confirm('حذف المستخدم '+visitor.username+' ومحادثاته الفردية لدى الطرفين؟'))return;
+            if(!confirm('حذف المستخدم '+visitor.username+' ومحادثاته ومنشوراته وتعليقاته وتفاعلاته؟'))return;
             const {data,error}=await supabaseClient.from('visitor_logs').delete().eq('id',id).select('id');
             if(error)throw error;if(!data?.length)throw Error('لم يتم الحذف');
             await renderVisitorsList();if(typeof window.refreshCoworkerDirectory==='function')await window.refreshCoworkerDirectory();
@@ -3366,9 +3382,9 @@ function toggleVisitorsSidebar() {
     }
 }
 
-async function renderVisitorsList() {
+async function renderVisitorsList(quiet=false) {
     const container = document.getElementById('visitors-list-content');
-    container.innerHTML = '<p style="text-align:center; color:#666; padding:20px;">جاري تحديث البيانات...</p>';
+    if(!quiet)container.innerHTML = '<p style="text-align:center; color:#666; padding:20px;">جاري تحديث البيانات...</p>';
 
     // 1. جلب بيانات الزوار من قاعدة البيانات
     const { data: visitors, error } = await supabaseClient
@@ -5275,7 +5291,7 @@ async function executeAdminDelete(id, category) {
             if(!visitor){await renderVisitorsList();return;}
             if(['N','A'].includes(String(visitor.username).trim().toUpperCase())){alert('هذا الحساب محمي من الحذف');return;}
             if(typeof window.isVerifiedBeautyAdmin!=='function'||!await window.isVerifiedBeautyAdmin()){alert('حذف المستخدم يتطلب دخول المدير A');return;}
-            if(!confirm('حذف المستخدم '+visitor.username+' ومحادثاته الفردية لدى الطرفين؟'))return;
+            if(!confirm('حذف المستخدم '+visitor.username+' ومحادثاته ومنشوراته وتعليقاته وتفاعلاته؟'))return;
             const {data,error}=await supabaseClient.from('visitor_logs').delete().eq('id',id).select('id');
             if(error)throw error;if(!data?.length)throw Error('لم يتم الحذف');
             await renderVisitorsList();if(typeof window.refreshCoworkerDirectory==='function')await window.refreshCoworkerDirectory();
@@ -5865,6 +5881,6 @@ function openStaffAccountMenu(){
  function refresh(){const count=document.getElementById('staff-online-count');if(count)count.textContent='● '+bubbles.children.length+' متصلين';}
  new MutationObserver(refresh).observe(bubbles,{childList:true});refresh();})();
 </script>
-<script src="./coworker-mail.js?v=20"></script>
+<script src="./coworker-mail.js?v=22"></script>
 </body>
     </html>
