@@ -1028,6 +1028,20 @@ body { background-color: var(--bg-dark); color: var(--text-light); overflow-x: h
 #private-msg-input{min-width:0;font-size:16px}
 @media(max-width:600px){#private-chat-interface{height:calc(100dvh - 100px);max-height:100dvh}.chat-tools{gap:10px;overflow-x:auto;justify-content:space-around}.chat-box{padding:12px}.visitors-sidebar{width:min(390px,100vw)}}
 @media(prefers-reduced-motion:reduce){.pulse-active,.status-online-pulse,.avatar-has-story{animation:none!important}}
+</style><style>
+.comment-reply-link{border:0;background:none;color:#d8bd83;cursor:pointer;font-size:12px;min-height:32px;padding:4px 10px}
+.comment-quote{border-inline-start:2px solid #d8bd83;color:#b8b4ab;font-size:12px;padding:5px 8px;margin:4px 0;background:#1b1b1b;border-radius:4px}
+.comment-reply-preview{display:flex;justify-content:space-between;align-items:center;color:#d8bd83;font-size:12px;gap:8px}
+.comment-reply-preview:has(span[hidden]){display:none}
+.comment-reply-preview button{background:none;color:#a5a29c;border:0;padding:7px;cursor:pointer}
+.staff-notifications{position:fixed;top:76px;left:50%;transform:translateX(-50%);width:min(92%,420px);max-height:75dvh;overflow:auto;background:#1c1e20;border:1px solid #554c3b;border-radius:14px;z-index:200000;box-shadow:0 12px 40px #0008}
+.staff-notifications h3,.staff-notifications>p{padding:16px;text-align:center}
+.staff-notif-row{display:flex;align-items:center;gap:12px;width:100%;padding:12px;background:transparent;color:#eee;border:none;border-bottom:1px solid #39342b;text-align:right;cursor:pointer}
+.staff-notif-row.new{border-inline-start:3px solid #d8bd83;background:#393126}
+.staff-notif-row img{width:36px;height:36px;border-radius:50%;object-fit:cover}
+.staff-notif-row b{color:#d8bd83;font-size:13px}
+.staff-notif-row p{font-size:13px;margin-top:4px;overflow-wrap:anywhere}
+.staff-notif-close{width:100%;padding:12px;border:none;color:#eee;background:#303033;cursor:pointer}
 </style></head>
 
 
@@ -3665,6 +3679,36 @@ async function submitMoment() {
 }
 
 
+const staffCommentReplies = new Map();
+let staffNotifyRefreshTimer;
+let staffNotifyFetchSerial=0;
+function staffEscape(value) {
+    return String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+}
+function staffCommentKey(c, i) {
+    return String(c.id || [c.user,c.created_at || c.time || '',i].join('|'));
+}
+function staffSafeAvatar(url, name) {
+    try { const u = new URL(url); if(u.protocol === 'https:') return staffEscape(u.href); } catch {}
+    return 'https://ui-avatars.com/api/?name='+encodeURIComponent(name || 'User');
+}
+function selectStaffCommentReply(momentId,index) {
+    const row=document.getElementById('comment-'+momentId+'-'+index);
+    const input=document.getElementById('input-comment-'+momentId);
+    if(!row || !input) return;
+    staffCommentReplies.set(String(momentId),{key:row.dataset.commentKey});
+    const hint=document.getElementById('reply-comment-'+momentId);
+    hint.textContent='الرد على '+row.querySelector('b').textContent;
+    hint.hidden=false;
+    input.placeholder='اكتب ردك...'; input.focus();
+}
+function cancelStaffCommentReply(momentId) {
+    staffCommentReplies.delete(String(momentId));
+    const hint=document.getElementById('reply-comment-'+momentId);
+    if(hint)hint.hidden=true;
+    const input=document.getElementById('input-comment-'+momentId);
+    if(input)input.placeholder='اكتب تعليقاً...';
+}
 async function loadMoments() {
     const feed = document.getElementById('moments-feed');
     if (!feed) return;
@@ -3676,6 +3720,7 @@ async function loadMoments() {
 
     if (error) return;
 
+    const drafts = new Map(Array.from(feed.querySelectorAll('input[id^="input-comment-"]')).map(input=>[input.id,{value:input.value,focused:document.activeElement===input}]));
     feed.innerHTML = '';
 
     // دالة داخلية لتحويل روابط يوتيوب داخل محتوى المنشور
@@ -3729,16 +3774,19 @@ async function loadMoments() {
         if (m.comments && Array.isArray(m.comments)) {
             m.comments.forEach((c, index) => {
                 const isCommentMine = c.user === username;
-                const commentAvatar = c.avatar || `https://ui-avatars.com/api/?name=${c.user}&background=random`;
+                const commentAvatar = staffSafeAvatar(c.avatar,c.user);
+                const parentComment = c.reply_to ? m.comments.find((item,i)=>staffCommentKey(item,i)===c.reply_to.key) : null;
                 
                 commentsHTML += `
-                    <div id="comment-${m.id}-${index}" style="display: flex; gap: 10px; margin-bottom: 12px; align-items: flex-start;">
+                    <div id="comment-${m.id}-${index}" data-comment-key="${staffEscape(staffCommentKey(c,index))}" style="display: flex; gap: 10px; margin-bottom: 12px; align-items: flex-start;">
                         <img src="${commentAvatar}" style="width: 30px; height: 30px; border-radius: 50%; object-fit: cover; border: 1px solid #333;">
                         <div style="flex: 1;">
                             <div style="background: #262626; padding: 8px 12px; border-radius: 12px; display: inline-block; max-width: 85%;">
-                                <b style="color: #FFD700; font-size: 0.75rem; display: block;">${c.user}</b>
-                                <span id="comment-text-${m.id}-${index}" style="color: #ddd; font-size: 0.85rem; line-height: 1.4;">${c.text}</span>
+                                <b style="color: #FFD700; font-size: 0.75rem; display: block;">${staffEscape(c.user)}</b>
+                                ${c.reply_to ? `<div class="comment-quote">رد على ${staffEscape(parentComment?.user || c.reply_to.user || "تعليق سابق")}${parentComment ? ": "+staffEscape(String(parentComment.text||"").slice(0,100)) : ""}</div>` : ""}
+                                <span id="comment-text-${m.id}-${index}" style="color: #ddd; font-size: 0.85rem; line-height: 1.4;">${staffEscape(c.text)}</span>
                             </div>
+                            <button type="button" class="comment-reply-link" onclick="selectStaffCommentReply(${m.id}, ${index})">↩ رد</button>
                             ${isCommentMine ? `
                                 <div style="margin-top: 3px; display: flex; gap: 12px; padding-right: 5px;">
                                     <small onclick="enableCommentEdit(${m.id}, ${index})" style="color: #666; cursor: pointer; font-size: 0.7rem;">تعديل</small>
@@ -3751,6 +3799,7 @@ async function loadMoments() {
         }
 
         commentsHTML += `
+            <div class="comment-reply-preview"><span id="reply-comment-${m.id}" hidden></span><button type="button" onclick="cancelStaffCommentReply(${m.id})">إلغاء الرد</button></div>
             <div style="display: flex; gap: 10px; margin-top: 15px; align-items: center;">
                 <img src="${userPhoto || 'https://ui-avatars.com/api/?name='+username}" style="width: 30px; height: 30px; border-radius: 50%; object-fit: cover; border: 1px solid var(--primary-color);">
                 <div style="flex: 1; position: relative; display: flex; align-items: center;">
@@ -3799,6 +3848,16 @@ async function loadMoments() {
             </div>`;
         feed.innerHTML += card;
     });
+    for(const [id,draft] of drafts) {
+        const input=document.getElementById(id);
+        if(input){input.value=draft.value;if(draft.focused)input.focus({preventScroll:true});}
+    }
+    for(const [id,reply] of staffCommentReplies) {
+        const row=Array.from(feed.querySelectorAll('[data-comment-key]')).find(el=>el.id.startsWith('comment-'+id+'-')&&el.dataset.commentKey===reply.key);
+        const hint=document.getElementById('reply-comment-'+id);
+        if(row && hint){hint.textContent='الرد على '+row.querySelector('b').textContent;hint.hidden=false;}
+        else staffCommentReplies.delete(id);
+    }
 }
 
 
@@ -3856,8 +3915,13 @@ async function submitNewComment(momentId) {
 
         let currentComments = Array.isArray(moment.comments) ? moment.comments : [];
 
+        const reply = staffCommentReplies.get(String(momentId));
+        const parent = reply ? currentComments.find((c,i)=>staffCommentKey(c,i)===reply.key) : null;
+        if(reply && !parent) throw new Error('التعليق الأصلي لم يعد موجوداً');
         // 5. بناء كائن التعليق الجديد
         const newComment = {
+            id: globalThis.crypto?.randomUUID?.() || String(Date.now())+'-'+Math.random().toString(36).slice(2),
+            reply_to: parent ? {key:reply.key,user:parent.user} : null,
             user: username,
             avatar: userPhoto || `https://ui-avatars.com/api/?name=${username}`,
             text: text,
@@ -3876,6 +3940,7 @@ async function submitNewComment(momentId) {
 
         // 7. نجاح العملية: تحديث الواجهة فوراً
         console.log("تم إضافة التعليق بنجاح");
+        cancelStaffCommentReply(momentId);
         await loadMoments(); 
 
     } catch (err) {
@@ -4039,7 +4104,7 @@ function enableCommentEdit(momentId, index) {
     textSpan.innerHTML = `
         <div style="display:flex; flex-direction:column; gap:5px; margin-top:5px;">
             <input type="text" id="edit-input-${momentId}-${index}" 
-                value="${oldText}" 
+                value="${staffEscape(oldText)}" 
                 style="background:#333; border:1px solid var(--primary-color); color:#fff; border-radius:10px; padding:5px 10px; outline:none; font-size:0.8rem;">
             <div style="display:flex; gap:10px;">
                 <small onclick="saveCommentEdit(${momentId}, ${index})" style="color:var(--success-color); cursor:pointer;">حفظ</small>
@@ -4127,37 +4192,7 @@ function setupStaffNotifications() {
             }
         }).subscribe();
 
-    // 2. مراقبة التعليقات الجديدة (تحسين: منع الـ Infinite Loop)
-    supabaseClient.channel('moments_updates')
-        .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'staff_moments' }, (payload) => {
-            const isMomentsOpen = document.getElementById('staff-moments-interface').style.display === 'flex';
-            
-            // إذا كان المنشور يخص المستخدم الحالي
-            if (payload.new.username === username) {
-                const oldComments = payload.old.comments || [];
-                const newComments = payload.new.comments || [];
 
-                if (newComments.length > oldComments.length) {
-                    const lastComment = newComments[newComments.length - 1];
-                    if (lastComment.user !== username) {
-                        unreadNotifications++;
-                        updateBadgesUI();
-                        const bellBtn = document.getElementById('bell-btn-main');
-                        if(bellBtn) bellBtn.classList.add('pulse-active');
-                    }
-                }
-            }
-
-            // --- [ المطلوب لرفع الحظر ومنع الـ Loop ] ---
-            // بدل إعادة تحميل كل شيء دائماً، نتحقق من الوقت (فحص كل 10 ثوانٍ كحد أقصى للـ Load)
-            const lastMomentLoad = localStorage.getItem('last_moment_load');
-            if (isMomentsOpen) {
-                if (!lastMomentLoad || (Date.now() - lastMomentLoad > 10000)) {
-                    loadMoments(); 
-                    localStorage.setItem('last_moment_load', Date.now());
-                }
-            }
-        }).subscribe();
 }
 
 function updateBadgesUI() {
@@ -4221,82 +4256,51 @@ async function showPrivateGroupChat() {
 }
 
 
-async function handleNotificationClick() {
-    // 1. تصفير عداد الجرس والنبض الرئيسي
-    unreadNotifications = 0;
+async function refreshStaffCommentNotifications() {
+    if(!supabaseClient || !username)return null;
+    const serial=++staffNotifyFetchSerial;
+    const {data,error}=await supabaseClient.from('staff_moments').select('id,username,comments');
+    if(error || serial!==staffNotifyFetchSerial)return null;
+    const since=window.myLastSeenNotifTime || '2000-01-01T00:00:00Z';
+    const result=[];
+    for(const m of data||[]) {
+        for(const [index,c] of (Array.isArray(m.comments)?m.comments:[]).entries()){
+            if(c.user===username || (m.username!==username && c.reply_to?.user!==username))continue;
+            const time=c.created_at||c.time||'';
+            result.push({...c,created_at:time,momentId:m.id,index,isActuallyNew:time>since});
+        }
+    }
+    result.sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at)));
+    unreadNotifications=result.filter(x=>x.isActuallyNew).length;
     updateBadgesUI();
-    const bellBtn = document.getElementById('bell-btn-main');
-    if(bellBtn) {
-        bellBtn.classList.remove('pulse-active');
-        bellBtn.style.color = "#fff";
-    }
-    
-    // 2. جلب وقت آخر مشاهدة مسجل بالسيرفر قبل التحديث الحالي
-    const lastSeenTimeServer = window.myLastSeenNotifTime || '2000-01-01';
-
-    // 3. جلب منشوراتي لرؤية التعليقات
-    const { data: myMoments } = await supabaseClient
-        .from('staff_moments')
-        .select('id, comments')
-        .eq('username', username);
-
-    let myNotifications = [];
-    if (myMoments) {
-        myMoments.forEach(m => {
-            if (m.comments) {
-                m.comments.forEach((c, index) => {
-                    if (c.user !== username) {
-                        // التعليق يعتبر "جديد وينبض" إذا كان وقته أحدث من آخر دخول مسجل
-                        const isNew = c.created_at > lastSeenTimeServer;
-                        myNotifications.push({ ...c, momentId: m.id, isActuallyNew: isNew, index: index });
-                    }
-                });
-            }
-        });
-    }
-
-    // 4. تحديث وقت المشاهدة في السيرفر الآن (لكي لا تنبض التعليقات في المرة القادمة)
-    const nowISO = new Date().toISOString();
-    await updateMyReadStatus('notif', nowISO);
-    window.myLastSeenNotifTime = nowISO; 
-
-    myNotifications.sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0));
-    showNotificationDropdown(myNotifications.slice(0, 15));
+    document.getElementById('bell-btn-main')?.classList.toggle('pulse-active',unreadNotifications>0);
+    return result;
+}
+async function handleNotificationClick() {
+    const items=await refreshStaffCommentNotifications();
+    if(!items)return;
+    showNotificationDropdown(items.slice(0,30));
+    const nowISO=new Date().toISOString();
+    window.myLastSeenNotifTime=nowISO;
+    await updateMyReadStatus('notif',nowISO);
+    unreadNotifications=0;updateBadgesUI();
+    document.getElementById('bell-btn-main')?.classList.remove('pulse-active');
 }
 
 // 1. إعداد مراقبة التنبيهات لليوميات
 function setupMomentsNotifications() {
     if (!supabaseClient) return;
-
     supabaseClient.channel('moments_personalized_notify')
-        .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'staff_moments' }, (payload) => {
-            
-            // 1. تحقق: هل هذا المنشور ملك للمستخدم الحالي؟
-            const isMyPost = payload.new.username === username;
-            
-            const oldComments = payload.old.comments || [];
-            const newComments = payload.new.comments || [];
-
-            // 2. إذا وجد تعليق جديد
-            if (newComments.length > oldComments.length) {
-                const lastComment = newComments[newComments.length - 1];
-
-                // 3. الشرط الذهبي: أظهر إشعاراً فقط إذا كان المنشور لي والمعلق شخص آخر
-                if (isMyPost && lastComment.user !== username) {
-                    unreadNotifications++;
-                    updateNotifyBadgeUI();
-                    
-                    // اختياري: تنبيه صوتي بسيط
-                    console.log(`إشعار جديد: ${lastComment.user} علق على منشورك`);
-                }
+      .on('postgres_changes',{event:'*',schema:'public',table:'staff_moments'},()=>{
+        clearTimeout(staffNotifyRefreshTimer);
+        staffNotifyRefreshTimer=setTimeout(async()=>{
+            await refreshStaffCommentNotifications();
+            if(document.getElementById('staff-moments-interface').style.display==='flex') {
+                const focus=document.activeElement;
+                if(!focus?.id?.startsWith('edit-input-')) await loadMoments();
             }
-            
-            // تحديث الواجهة إذا كانت مفتوحة لرؤية التعليق فوراً
-            if (document.getElementById('staff-moments-interface').style.display === 'flex') {
-                loadMoments();
-            }
-        })
-        .subscribe();
+        },400);
+      }).subscribe();
 }
 
 
@@ -4315,39 +4319,21 @@ function updateNotifyBadgeUI() {
 
 
 function showNotificationDropdown(comments) {
-    const oldMenu = document.getElementById('notif-dropdown');
-    if (oldMenu) oldMenu.remove();
-
-    const dropdown = document.createElement('div');
-    dropdown.id = 'notif-dropdown';
-    dropdown.style = `position:fixed; top:70px; left:50%; transform:translateX(-50%); width:90%; max-width:350px; background:#1a1a1a; border:1px solid var(--primary-color); border-radius:15px; z-index:200000; box-shadow:0 10px 40px #000; max-height:450px; overflow-y:auto;`;
-
-    let html = `<div style="padding:15px; border-bottom:1px solid #333; font-weight:bold; color:var(--primary-color); text-align:center; background:#222;">🔔 التنبيهات الواردة</div>`;
-    
-    if (comments.length === 0) {
-        html += `<div style="padding:20px; text-align:center; color:#666;">لا توجد تعليقات جديدة</div>`;
+    document.getElementById('notif-dropdown')?.remove();
+    const dropdown=document.createElement('div');
+    dropdown.id='notif-dropdown'; dropdown.className='staff-notifications';
+    const title=document.createElement('h3');title.textContent='🔔 التنبيهات الواردة';dropdown.append(title);
+    if(!comments.length){const p=document.createElement('p');p.textContent='لا توجد تعليقات أو ردود';dropdown.append(p);}
+    for(const c of comments) {
+        const item=document.createElement('button');item.type='button';item.className='staff-notif-row'+(c.isActuallyNew?' new':'');
+        const avatar=document.createElement('img');avatar.src=c.avatar?.startsWith('https://')?c.avatar:'https://ui-avatars.com/api/?name='+encodeURIComponent(c.user||'User');avatar.alt='';
+        const body=document.createElement('div');
+        const name=document.createElement('b');name.textContent=c.user||'';
+        const content=document.createElement('p');content.textContent=(c.reply_to?.user===username?'رد على تعليقك: ':'علّق: ')+(c.text||'');
+        body.append(name,content);item.append(avatar,body);dropdown.append(item);
+        item.onclick=()=>{dropdown.remove();const target=document.getElementById('comment-'+c.momentId+'-'+c.index);if(target){target.scrollIntoView({behavior:'smooth',block:'center'});target.classList.add('new-comment-highlight');setTimeout(()=>target.classList.remove('new-comment-highlight'),2000);}else goToMoment(c.momentId);};
     }
-
-    comments.forEach((c, i) => {
-        const commentUniqueId = `${c.momentId}-${c.index}-${c.created_at}`;
-        
-        // تطبيق النبض إذا كان التعليق جديداً
-        const pulseStyle = c.isActuallyNew ? `animation: pulse-red-bg 1.5s infinite; border-right: 3px solid red;` : ``;
-
-        html += `
-            <div id="notif-item-${i}" style="padding:12px 15px; border-bottom:1px solid #252525; cursor:pointer; display:flex; gap:12px; align-items:center; transition:0.3s; ${pulseStyle}" 
-                 onclick="markCommentAsRead('${commentUniqueId}', ${c.momentId}, 'notif-item-${i}')">
-                <img src="${c.avatar || 'https://ui-avatars.com/api/?name='+c.user}" style="width:35px; height:35px; border-radius:50%; border:1px solid #444;">
-                <div style="flex:1;">
-                    <b style="font-size:0.8rem; color:var(--primary-color);">${c.user}</b>
-                    <p style="font-size:0.75rem; color:#ddd; margin:0;">علّق: ${c.text}</p>
-                </div>
-            </div>`;
-    });
-
-    html += `<button onclick="this.parentElement.remove()" style="width:100%; padding:12px; background:#333; border:none; color:#fff; cursor:pointer; font-weight:bold;">إغلاق</button>`;
-    dropdown.innerHTML = html;
-    document.body.appendChild(dropdown);
+    const close=document.createElement('button');close.type='button';close.className='staff-notif-close';close.textContent='إغلاق';close.onclick=()=>dropdown.remove();dropdown.append(close);document.body.append(dropdown);
 }
 
 
@@ -4934,30 +4920,8 @@ async function checkUnreadOnLogin() {
         if(document.getElementById('msg-btn-main')) document.getElementById('msg-btn-main').classList.add('pulse-active');
     }
 
-    const { data: myMoments } = await supabaseClient.from('staff_moments').select('id, comments').eq('username', username);
-
-    let newNotifs = 0;
-    if (myMoments) {
-        myMoments.forEach(m => {
-            if (m.comments) {
-                m.comments.forEach((c, index) => {
-                    const commentUniqueId = `${m.id}-${index}-${c.created_at}`;
-                    if (c.user !== username && c.created_at > lastNotifTime && !clickedComments.includes(commentUniqueId)) {
-                        newNotifs++;
-                        c.isActuallyNew = true; 
-                        c.uniqueId = commentUniqueId;
-                    }
-                });
-            }
-        });
-    }
-
-    if (newNotifs > 0) {
-        unreadNotifications = newNotifs;
-        if(document.getElementById('bell-btn-main')) document.getElementById('bell-btn-main').classList.add('pulse-active');
-    }
-
-    if (typeof updateBadgesUI === "function") updateBadgesUI();
+    await refreshStaffCommentNotifications();
+    if (typeof updateBadgesUI === 'function') updateBadgesUI();
 }
 
 
