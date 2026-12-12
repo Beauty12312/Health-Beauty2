@@ -1047,6 +1047,13 @@ body { background-color: var(--bg-dark); color: var(--text-light); overflow-x: h
 .reaction-picker-fast button{border:0;background:transparent;padding:5px 4px;min-width:32px;min-height:36px;font-size:21px;cursor:pointer}
 .reaction-picker-fast button:active{transform:scale(1.16)}
 .message-hold-active .msg-actions{z-index:2001!important}
+</style><style id="staff-messenger-refinements">
+#staff-moments-interface .staff-comment-time{display:block;color:#999;font-size:10px;font-weight:300;line-height:1.4;margin:3px 5px 0}
+#private-chat-interface .msg-time{font-size:10px!important;color:#b8b5ae;opacity:.85!important;font-weight:300}
+#staff-moments-interface .staff-video-tools{position:absolute;top:8px;left:8px;display:flex;gap:5px;z-index:2}
+#staff-moments-interface .staff-video-tools button{width:32px;height:32px;background:#171819dd;color:#d8bd83;border:1px solid #6a5a40;border-radius:9px;font-size:20px;cursor:pointer}
+#staff-moments-interface .staff-video-tools button:last-child{color:#ff9595}
+#private-chat-interface .message:not(.message-hold-active) .msg-actions{display:none!important}
 </style></head>
 
 
@@ -2393,7 +2400,7 @@ function appendMessageToUI(sender, content, type, color, isMine, isHistory, msgI
     if (document.getElementById(existingId)) return;
 
     const dateObj = serverTime ? new Date(serverTime) : new Date();
-    const timeString = dateObj.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit', hour12: true });
+    const timeString = staffSoftTime(dateObj);
 
     const msgDiv = document.createElement('div');
     msgDiv.className = 'message';
@@ -3725,6 +3732,12 @@ let staffNotifyFetchSerial=0;
 function staffEscape(value) {
     return String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 }
+function staffSoftTime(value) {
+    if(!value)return '';
+    const d=new Date(value);if(!Number.isFinite(d.getTime()))return '';
+    const t=d.toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'});
+    return d.toDateString()===new Date().toDateString()?t:d.toLocaleDateString('ar-EG',{day:'numeric',month:'short',year:'numeric'})+' · '+t;
+}
 function staffCommentKey(c, i) {
     return String(c.id || [c.user,c.created_at || c.time || '',i].join('|'));
 }
@@ -3802,6 +3815,7 @@ async function loadMoments() {
             const isVideo = m.media_type === 'video' || m.media_url.includes('.mp4');
             mediaHtml = `
                 <div style="position: relative; background: #000; overflow: hidden; border-top: 1px solid #222; border-bottom: 1px solid #222;">
+                    ${isVideo && isMine ? `<div class="staff-video-tools"><button type="button" onclick="replaceStaffMomentVideo(${m.id})" title="استبدال الفيديو" aria-label="استبدال الفيديو">✎</button><button type="button" onclick="removeStaffMomentVideo(${m.id})" title="حذف الفيديو" aria-label="حذف الفيديو">×</button></div>` : ""}
                     ${isVideo ? 
                         `<video src="${m.media_url}" controls style="width:100%; max-height:400px; display:block;"></video>` : 
                         `<img src="${m.media_url}" style="width:100%; max-height:450px; object-fit:contain; display:block;">`
@@ -3826,6 +3840,7 @@ async function loadMoments() {
                                 ${c.reply_to ? `<div class="comment-quote">رد على ${staffEscape(parentComment?.user || c.reply_to.user || "تعليق سابق")}${parentComment ? ": "+staffEscape(String(parentComment.text||"").slice(0,100)) : ""}</div>` : ""}
                                 <span id="comment-text-${m.id}-${index}" style="color: #ddd; font-size: 0.85rem; line-height: 1.4;">${staffEscape(c.text)}</span>
                             </div>
+                            <time class="staff-comment-time">${staffEscape(staffSoftTime(c.created_at || c.time))}</time>
                             <button type="button" class="comment-reply-link" onclick="selectStaffCommentReply(${m.id}, ${index})">↩ رد</button>
                             ${isCommentMine ? `
                                 <div style="margin-top: 3px; display: flex; gap: 12px; padding-right: 5px;">
@@ -3996,6 +4011,34 @@ async function submitNewComment(momentId) {
 
 
 // دالة حذف المنشور (بشكل آمن)
+async function replaceStaffMomentVideo(id) {
+    const picker=document.createElement('input');picker.type='file';picker.accept='video/*';
+    picker.onchange=async()=>{
+        const f=picker.files?.[0];if(!f)return;
+        if(!f.type.startsWith('video/'))return alert('اختر ملف فيديو');
+        try{
+            const {data:old,error:readErr}=await supabaseClient.from('staff_moments').select('username,media_url').eq('id',id).single();
+            if(readErr)throw readErr;if(old.username!==username)throw Error('لا يمكن تعديل فيديو زميل آخر');
+            const path='moments/'+(crypto.randomUUID?.()||Date.now())+'.'+(f.name.split('.').pop()||'mp4').replace(/[^a-zA-Z0-9]/g,'');
+            const {error:up}=await supabaseClient.storage.from(MEDIA_BUCKET_NAME).upload(path,f);if(up)throw up;
+            const {data:url}=supabaseClient.storage.from(MEDIA_BUCKET_NAME).getPublicUrl(path);
+            const {data:updated,error}=await supabaseClient.from('staff_moments').update({media_url:url.publicUrl,media_type:'video'}).eq('id',id).eq('username',username).select('id');
+            if(error||!updated?.length){await supabaseClient.storage.from(MEDIA_BUCKET_NAME).remove([path]);throw error||Error('لم يتم التعديل');}
+            await loadMoments();
+        }catch(e){alert(e.message||'تعذر تعديل الفيديو');}
+    };picker.click();
+}
+async function removeStaffMomentVideo(id) {
+    if(!confirm('حذف الفيديو من المنشور؟'))return;
+    try{
+        const {data:old,error:readErr}=await supabaseClient.from('staff_moments').select('username,content').eq('id',id).single();
+        if(readErr)throw readErr;if(old.username!==username)throw Error('لا يمكن حذف فيديو زميل آخر');
+        if(!old.content?.trim()){await deleteMoment(id);return;}
+        const {data,error}=await supabaseClient.from('staff_moments').update({media_url:null,media_type:null}).eq('id',id).eq('username',username).select('id');
+        if(error||!data?.length)throw error||Error('لم يتم الحذف');
+        await loadMoments();
+    }catch(e){alert(e.message||'تعذر حذف الفيديو');}
+}
 async function deleteMoment(id) {
     if (!confirm("هل أنت متأكد من حذف هذا المنشور نهائياً؟")) return;
     const { error } = await supabaseClient.from('staff_moments').delete().eq('id', id);
