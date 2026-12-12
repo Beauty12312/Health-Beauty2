@@ -1088,7 +1088,49 @@ body { background-color: var(--bg-dark); color: var(--text-light); overflow-x: h
 #bm-root .bm-main{background:#121314}#bm-root .bm-head{border-color:#333!important}
 #staff-account-panel{position:fixed;inset:0;z-index:60000;display:grid;place-items:center;background:#000a;padding:20px}#staff-account-panel>div{width:min(100%,380px);border:1px solid #5a4b34;background:#1e1f20;border-radius:18px;padding:20px;display:grid;gap:10px}#staff-account-panel button{border:1px solid #45413a;background:#282829;color:#ddd;border-radius:10px;padding:12px;cursor:pointer}
 @media(max-width:360px){.staff-brand strong{font-size:14px}.staff-monogram{width:35px;height:35px}.staff-header-actions button{width:34px}.staff-brand{gap:6px}}
-</style></head>
+</style><style id="public-magazine-refresh">
+#public-content{color:#f1eae0;max-width:100%;animation:none}
+#public-content *{box-sizing:border-box}
+#public-content .mag-hero{min-height:340px;position:relative;isolation:isolate;overflow:hidden;border-radius:18px;background:#47352e;display:flex;align-items:flex-end;margin:0 0 18px;box-shadow:0 10px 30px #0005}
+#public-content .mag-hero-photo{position:absolute;inset:0;z-index:-2;background:linear-gradient(125deg,#8d6556,#24201e)}
+#public-content .mag-hero-photo img{width:100%;height:100%;object-fit:cover;object-position:50% 46%}
+#public-content .mag-hero::after{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,transparent,#171210dd 75%),linear-gradient(0deg,#100d0bdc,transparent 82%)}
+#public-content .mag-hero-copy{padding:32px;max-width:570px}
+.mag-kicker{font-size:12px;color:#d9bb83;letter-spacing:.4px;font-weight:700}
+#public-content .mag-hero h2{font-size:clamp(33px,6vw,58px);line-height:1.15;margin:10px 0;color:#fff5ea;font-weight:800}
+#public-content .mag-hero p{color:#eee5db;font-size:15px;line-height:1.8;margin:12px 0 18px;max-width:390px}
+#public-content .mag-primary{font:inherit;font-size:13px;cursor:pointer;background:#dfc18c;color:#20170f;border:0;border-radius:9px;padding:10px 16px;font-weight:800;display:inline-flex;align-items:center;gap:12px}
+#public-content .mag-categories{display:flex;gap:8px;overflow-x:auto;scrollbar-width:thin;padding:7px 0 16px;border-bottom:1px solid #3f352d;margin-bottom:25px}
+#public-content .mag-categories button{font:inherit;font-size:13px;white-space:nowrap;cursor:pointer;border:1px solid #504138;background:#24211f;color:#e6ddd3;padding:8px 14px;border-radius:24px}
+#public-content .mag-categories button[aria-pressed=true]{color:#21180f;background:#d9b981;border-color:#d9b981;font-weight:800}
+#public-content .mag-section-title{display:flex;justify-content:space-between;align-items:end;margin:0 0 16px;gap:8px}
+#public-content .mag-section-title h2{font-size:25px;color:#f4ede4;margin:6px 0 0}#mag-count{font-size:12px;color:#b3a597;white-space:nowrap}
+#public-content .articles-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:15px;margin-bottom:28px}
+#public-content .mag-card{background:#24211f;border:1px solid #3d342e;box-shadow:0 4px 12px #0002;border-radius:13px;min-width:0;overflow:hidden;display:flex;flex-direction:column}
+#public-content .mag-card[hidden],#public-content .mag-empty[hidden]{display:none!important}
+#public-content .mag-card:hover{transform:translateY(-2px)}
+#public-content .mag-image-button{display:block;position:relative;width:100%;padding:0;border:0;cursor:pointer;background:linear-gradient(145deg,#91715f,#443629);aspect-ratio:16/10;overflow:hidden}
+#public-content .mag-image-button img{display:block;width:100%;height:100%;object-fit:cover;opacity:.95}
+#public-content .mag-category{position:absolute;top:10px;right:10px;background:#211914e6;border:1px solid #a2855a88;color:#f3d5a6;padding:4px 8px;font-size:10px;border-radius:16px}
+#public-content .mag-card .card-content{display:flex;flex-direction:column;flex:1;padding:12px;gap:6px}
+#public-content .mag-reading{color:#a79a8e;font-size:10px}
+#public-content .mag-card h3{font-size:16px;line-height:1.5;margin:1px 0}
+#public-content .mag-card h3 button{font:inherit;color:#f4ede4;background:none;border:0;text-align:right;padding:0;cursor:pointer}
+#public-content .mag-card p{height:auto;min-height:0;font-size:12px;line-height:1.7;margin:0 0 8px;color:#bdb1a6}
+#public-content .mag-card .read-more-btn{font:inherit;font-size:12px;display:flex;justify-content:space-between;align-items:center;width:100%;border:0;border-top:1px solid #42382e;border-radius:0;padding:9px 0 0;background:none;color:#e2c18b;margin-top:auto}
+#public-content .mag-footer{background:linear-gradient(125deg,#2b221d,#3c2f26);border:1px solid #554332;border-radius:15px;padding:28px 16px;text-align:center;margin:16px 0 24px}
+#public-content .mag-footer h2{font-size:23px;color:#f4e7d6;margin:10px 0}#public-content .mag-footer p{font-size:13px;color:#cbbbad;line-height:1.8;margin:0 0 14px}#public-content .mag-footer small{display:block;font-size:11px;color:#af9c8a;margin-top:18px}
+#public-content .mag-empty{text-align:center;color:#c3b5aa;padding:24px}
+#article-viewer .article-view-content{background:#211d1a;border:1px solid #514035;border-radius:16px;padding:22px;max-width:720px}
+#article-viewer #view-title{font-size:clamp(24px,5vw,35px);line-height:1.4;margin:9px 0 16px;color:#f3ddbb}
+#article-viewer #view-text{font-size:16px;line-height:2;color:#ded3c8;white-space:pre-line}
+#article-viewer #view-img{aspect-ratio:16/9;height:auto;max-height:300px;background:#48372c;margin-bottom:14px}
+#article-viewer .close-article-btn{top:12px;left:12px;border-radius:50%;width:36px;height:36px;font-size:18px;background:#15110edc}
+@media(max-width:760px){#public-content .articles-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}#public-content .mag-hero{min-height:290px}#public-content .mag-hero-copy{padding:20px}#public-content .mag-card .card-content{padding:10px}#public-content .mag-card h3{font-size:14px}#public-content .mag-card p{font-size:12px}}
+@media(max-width:380px){#public-content .mag-categories button{padding:7px 10px}#public-content .mag-card .card-content{padding:8px}#public-content .mag-reading{font-size:9px}}
+@media(prefers-reduced-motion:reduce){#public-content .mag-card{transition:none}#public-content .mag-card:hover{transform:none}}
+</style>
+</head>
 
 
 
@@ -1107,51 +1149,25 @@ body { background-color: var(--bg-dark); color: var(--text-light); overflow-x: h
     </div>
 
 </header><div id="public-content">
-
-    <div class="articles-grid">
-
-        <div class="article-card">
-
-            <img src="https://images.unsplash.com/photo-1522337660859-02fbefca4702?w=600" class="card-img">
-
-            <div class="card-content">
-
-                <h3>أساسيات المكياج اليومي</h3>
-
-                <p>تعرفي على الخطوات الصحيحة لوضع مكياج ناعم وجذاب للعمل.</p>
-
-                <button class="read-more-btn" onclick="showArticle(1)">قراءة المزيد</button>
-
-            </div>
-
-        </div>
-
-        <div class="article-card">
-
-            <img src="https://images.unsplash.com/photo-1596462502278-27bfdd403348?w=600" class="card-img">
-
-            <div class="card-content">
-
-                <h3>روتين العناية الليلي</h3>
-
-                <button class="read-more-btn" onclick="showArticle(2)">قراءة المزيد</button>
-
-            </div>
-
-        </div>
-
-    </div>
-
-    <div style="text-align: center; margin-top: 50px; border: 1px solid #333; padding: 30px; border-radius: 10px;">
-
-        <h3 style="color: var(--primary-color);">اشتركي في النشرة البريدية</h3>
-
-        <input type="text" class="decoy-input" style="width: 60%;" placeholder="البريد الإلكتروني">
-
-        <button class="btn-login" style="width: 60%;" onclick="alert('شكراً لاشتراكك!')">اشتراك</button>
-
-    </div>
-
+<section class="mag-hero">
+ <div class="mag-hero-photo" aria-hidden="true"><img src="https://images.unsplash.com/photo-1522337660859-02fbefca4702?auto=format&fit=crop&w=1200&q=80" alt="" decoding="async" fetchpriority="high" onerror="this.style.visibility='hidden'"></div>
+ <div class="mag-hero-copy"><span class="mag-kicker">اختيارات المحرر · جمالك كل يوم</span><h2>جمال بسيط،<br>وأناقة تدوم</h2><p>أفكار عملية للعناية بالبشرة والشعر والمكياج، وإلهام لتفاصيل يومك.</p><button type="button" class="mag-primary" onclick="showArticle(1)">اكتشفي الدليل <span aria-hidden="true">←</span></button></div>
+</section>
+<nav class="mag-categories" aria-label="أقسام المجلة"><button type="button" data-mag-category="الكل" aria-pressed="true" onclick="filterMagazine('الكل')">الكل</button><button type="button" data-mag-category="بشرة" aria-pressed="false" onclick="filterMagazine('بشرة')">بشرة</button><button type="button" data-mag-category="شعر" aria-pressed="false" onclick="filterMagazine('شعر')">شعر</button><button type="button" data-mag-category="مكياج" aria-pressed="false" onclick="filterMagazine('مكياج')">مكياج</button><button type="button" data-mag-category="موضة" aria-pressed="false" onclick="filterMagazine('موضة')">موضة</button><button type="button" data-mag-category="صحة وتغذية" aria-pressed="false" onclick="filterMagazine('صحة وتغذية')">صحة وتغذية</button><button type="button" data-mag-category="أسلوب حياة" aria-pressed="false" onclick="filterMagazine('أسلوب حياة')">أسلوب حياة</button></nav>
+<section aria-labelledby="mag-list-title"><div class="mag-section-title"><div><span class="mag-kicker">مختارات المجلة</span><h2 id="mag-list-title">أحدث المقالات</h2></div><span id="mag-count" aria-live="polite">12 مقالاً</span></div>
+<div class="articles-grid" id="mag-articles"><article class="article-card mag-card" data-category="مكياج" data-article-id="1"><button class="mag-image-button" type="button" onclick="showArticle(1)" aria-label="أساسيات المكياج اليومي"><img src="https://images.unsplash.com/photo-1522337660859-02fbefca4702?auto=format&fit=crop&w=600&q=80" alt="" class="card-img" loading="eager" decoding="async" onerror="this.style.visibility='hidden'"><span class="mag-category">مكياج</span></button><div class="card-content"><span class="mag-reading">دليل الجمال · ٣ دقائق قراءة</span><h3><button type="button" onclick="showArticle(1)">أساسيات المكياج اليومي</button></h3><p>إطلالة ناعمة وبسيطة بخطوات تناسب يومك.</p><button class="read-more-btn" type="button" onclick="showArticle(1)">اقرئي المقال <span aria-hidden="true">←</span></button></div></article>
+<article class="article-card mag-card" data-category="بشرة" data-article-id="2"><button class="mag-image-button" type="button" onclick="showArticle(2)" aria-label="روتين العناية الليلي"><img src="https://images.unsplash.com/photo-1596462502278-27bfdd403348?auto=format&fit=crop&w=600&q=80" alt="" class="card-img" loading="eager" decoding="async" onerror="this.style.visibility='hidden'"><span class="mag-category">بشرة</span></button><div class="card-content"><span class="mag-reading">دليل الجمال · ٣ دقائق قراءة</span><h3><button type="button" onclick="showArticle(2)">روتين العناية الليلي</button></h3><p>ثلاث خطوات هادئة للعناية ببشرتك في نهاية اليوم.</p><button class="read-more-btn" type="button" onclick="showArticle(2)">اقرئي المقال <span aria-hidden="true">←</span></button></div></article>
+<article class="article-card mag-card" data-category="بشرة" data-article-id="3"><button class="mag-image-button" type="button" onclick="showArticle(3)" aria-label="العناية الصباحية بخطوات بسيطة"><img src="https://images.unsplash.com/photo-1556229010-6c3f2c9ca5f8?auto=format&fit=crop&w=600&q=80" alt="" class="card-img" loading="lazy" decoding="async" onerror="this.style.visibility='hidden'"><span class="mag-category">بشرة</span></button><div class="card-content"><span class="mag-reading">دليل الجمال · ٣ دقائق قراءة</span><h3><button type="button" onclick="showArticle(3)">العناية الصباحية بخطوات بسيطة</button></h3><p>كيف ترتبين مستحضرات العناية قبل الخروج؟</p><button class="read-more-btn" type="button" onclick="showArticle(3)">اقرئي المقال <span aria-hidden="true">←</span></button></div></article>
+<article class="article-card mag-card" data-category="شعر" data-article-id="4"><button class="mag-image-button" type="button" onclick="showArticle(4)" aria-label="أسرار ترتيب الشعر في المنزل"><img src="https://images.unsplash.com/photo-1527799820374-dcf8d9d4a388?auto=format&fit=crop&w=600&q=80" alt="" class="card-img" loading="lazy" decoding="async" onerror="this.style.visibility='hidden'"><span class="mag-category">شعر</span></button><div class="card-content"><span class="mag-reading">دليل الجمال · ٢ دقائق قراءة</span><h3><button type="button" onclick="showArticle(4)">أسرار ترتيب الشعر في المنزل</button></h3><p>عادات بسيطة لشعر مرتب من دون تعقيد.</p><button class="read-more-btn" type="button" onclick="showArticle(4)">اقرئي المقال <span aria-hidden="true">←</span></button></div></article>
+<article class="article-card mag-card" data-category="موضة" data-article-id="5"><button class="mag-image-button" type="button" onclick="showArticle(5)" aria-label="خزانة أنيقة بقطع أساسية"><img src="https://images.unsplash.com/photo-1483985988355-763728e1935b?auto=format&fit=crop&w=600&q=80" alt="" class="card-img" loading="lazy" decoding="async" onerror="this.style.visibility='hidden'"><span class="mag-category">موضة</span></button><div class="card-content"><span class="mag-reading">دليل الجمال · ٢ دقائق قراءة</span><h3><button type="button" onclick="showArticle(5)">خزانة أنيقة بقطع أساسية</button></h3><p>نسقي إطلالات متنوعة من القطع التي تملكينها.</p><button class="read-more-btn" type="button" onclick="showArticle(5)">اقرئي المقال <span aria-hidden="true">←</span></button></div></article>
+<article class="article-card mag-card" data-category="صحة وتغذية" data-article-id="6"><button class="mag-image-button" type="button" onclick="showArticle(6)" aria-label="أفكار لوجبة ملونة ومتوازنة"><img src="https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=600&q=80" alt="" class="card-img" loading="lazy" decoding="async" onerror="this.style.visibility='hidden'"><span class="mag-category">صحة وتغذية</span></button><div class="card-content"><span class="mag-reading">دليل الجمال · ٢ دقائق قراءة</span><h3><button type="button" onclick="showArticle(6)">أفكار لوجبة ملونة ومتوازنة</button></h3><p>تنويع الأطباق بطريقة سهلة وشهية.</p><button class="read-more-btn" type="button" onclick="showArticle(6)">اقرئي المقال <span aria-hidden="true">←</span></button></div></article>
+<article class="article-card mag-card" data-category="أسلوب حياة" data-article-id="7"><button class="mag-image-button" type="button" onclick="showArticle(7)" aria-label="مساحة هادئة في نهاية اليوم"><img src="https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?auto=format&fit=crop&w=600&q=80" alt="" class="card-img" loading="lazy" decoding="async" onerror="this.style.visibility='hidden'"><span class="mag-category">أسلوب حياة</span></button><div class="card-content"><span class="mag-reading">دليل الجمال · ٢ دقائق قراءة</span><h3><button type="button" onclick="showArticle(7)">مساحة هادئة في نهاية اليوم</button></h3><p>أفكار لتنظيم مساء مريح بعيداً عن الانشغال.</p><button class="read-more-btn" type="button" onclick="showArticle(7)">اقرئي المقال <span aria-hidden="true">←</span></button></div></article>
+<article class="article-card mag-card" data-category="موضة" data-article-id="8"><button class="mag-image-button" type="button" onclick="showArticle(8)" aria-label="فن اختيار الألوان المتناسقة"><img src="https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=600&q=80" alt="" class="card-img" loading="lazy" decoding="async" onerror="this.style.visibility='hidden'"><span class="mag-category">موضة</span></button><div class="card-content"><span class="mag-reading">دليل الجمال · ٢ دقائق قراءة</span><h3><button type="button" onclick="showArticle(8)">فن اختيار الألوان المتناسقة</button></h3><p>دليل عملي لتجربة ألوان جديدة.</p><button class="read-more-btn" type="button" onclick="showArticle(8)">اقرئي المقال <span aria-hidden="true">←</span></button></div></article>
+<article class="article-card mag-card" data-category="مكياج" data-article-id="9"><button class="mag-image-button" type="button" onclick="showArticle(9)" aria-label="حقيبة مكياج صغيرة للسفر"><img src="https://images.unsplash.com/photo-1596462502278-27bfdd403348?auto=format&fit=crop&w=600&q=80" alt="" class="card-img" loading="lazy" decoding="async" onerror="this.style.visibility='hidden'"><span class="mag-category">مكياج</span></button><div class="card-content"><span class="mag-reading">دليل الجمال · ٢ دقائق قراءة</span><h3><button type="button" onclick="showArticle(9)">حقيبة مكياج صغيرة للسفر</button></h3><p>اختيارات عملية توفر المساحة والوقت.</p><button class="read-more-btn" type="button" onclick="showArticle(9)">اقرئي المقال <span aria-hidden="true">←</span></button></div></article>
+<article class="article-card mag-card" data-category="شعر" data-article-id="10"><button class="mag-image-button" type="button" onclick="showArticle(10)" aria-label="تسريحات سهلة للأيام المزدحمة"><img src="https://images.unsplash.com/photo-1527799820374-dcf8d9d4a388?auto=format&fit=crop&w=600&q=80" alt="" class="card-img" loading="lazy" decoding="async" onerror="this.style.visibility='hidden'"><span class="mag-category">شعر</span></button><div class="card-content"><span class="mag-reading">دليل الجمال · ٢ دقائق قراءة</span><h3><button type="button" onclick="showArticle(10)">تسريحات سهلة للأيام المزدحمة</button></h3><p>لمسات سريعة لإطلالة مرتبة.</p><button class="read-more-btn" type="button" onclick="showArticle(10)">اقرئي المقال <span aria-hidden="true">←</span></button></div></article>
+<article class="article-card mag-card" data-category="أسلوب حياة" data-article-id="11"><button class="mag-image-button" type="button" onclick="showArticle(11)" aria-label="ترتيب ركن العناية والجمال"><img src="https://images.unsplash.com/photo-1522337660859-02fbefca4702?auto=format&fit=crop&w=600&q=80" alt="" class="card-img" loading="lazy" decoding="async" onerror="this.style.visibility='hidden'"><span class="mag-category">أسلوب حياة</span></button><div class="card-content"><span class="mag-reading">دليل الجمال · ٢ دقائق قراءة</span><h3><button type="button" onclick="showArticle(11)">ترتيب ركن العناية والجمال</button></h3><p>أدواتك المفضلة في مكان واحد.</p><button class="read-more-btn" type="button" onclick="showArticle(11)">اقرئي المقال <span aria-hidden="true">←</span></button></div></article>
+<article class="article-card mag-card" data-category="صحة وتغذية" data-article-id="12"><button class="mag-image-button" type="button" onclick="showArticle(12)" aria-label="أفكار لتحضير وجبات خفيفة"><img src="https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=600&q=80" alt="" class="card-img" loading="lazy" decoding="async" onerror="this.style.visibility='hidden'"><span class="mag-category">صحة وتغذية</span></button><div class="card-content"><span class="mag-reading">دليل الجمال · ٢ دقائق قراءة</span><h3><button type="button" onclick="showArticle(12)">أفكار لتحضير وجبات خفيفة</button></h3><p>خيارات متنوعة لوقت العمل أو الدراسة.</p><button class="read-more-btn" type="button" onclick="showArticle(12)">اقرئي المقال <span aria-hidden="true">←</span></button></div></article></div><p class="mag-empty" id="mag-empty" hidden>لم نجد مقالات مطابقة. جربي كلمة أخرى أو اختاري قسماً مختلفاً.</p></section>
+<section class="mag-footer"><span class="mag-kicker">لحظات صغيرة لنفسك</span><h2>الجمال يبدأ من الراحة والثقة</h2><p>استمتعي بأفكار تناسب أسلوب حياتك، وعودي إلى مقالاتك المفضلة متى شئت.</p><button type="button" class="mag-primary" onclick="filterMagazine('الكل');document.getElementById('mag-list-title').scrollIntoView({behavior:'smooth'})">تصفحي كل المقالات</button><small>مجلة الجمال العصرية · محتوى تثقيفي عام</small></section>
 </div><div id="chat-interface">
 
     <div class="online-users-bar" id="online-users-list">
@@ -1422,7 +1438,7 @@ body { background-color: var(--bg-dark); color: var(--text-light); overflow-x: h
 
         <img id="view-img" src="" alt="">
 
-        <h2 id="view-title"></h2>
+        <span id="mag-view-category" class="mag-kicker"></span><h2 id="view-title"></h2>
 
         <p id="view-text"></p>
 
@@ -1559,14 +1575,91 @@ let isRadioPlaying = false;
 
 
 const articlesData = {
-
-    1: { title: "أساسيات المكياج اليومي", img: "https://images.unsplash.com/photo-1522337660859-02fbefca4702?w=800", text: "النص هنا..." },
-
-    2: { title: "روتين العناية الليلي", img: "https://images.unsplash.com/photo-1596462502278-27bfdd403348?w=800", text: "النص هنا..." }
-
+  "1": {
+    "category": "مكياج",
+    "title": "أساسيات المكياج اليومي",
+    "summary": "إطلالة ناعمة وبسيطة بخطوات تناسب يومك.",
+    "img": "https://images.unsplash.com/photo-1522337660859-02fbefca4702?auto=format&fit=crop&w=900&q=80",
+    "text": "ابدئي بوجه نظيف ومرطب، ثم اختاري طبقة خفيفة من كريم الأساس أو المرطب الملون حسب رغبتك. وزعي المنتج على مناطق صغيرة، وادمجيه تدريجياً حتى تحصلي على مظهر طبيعي.\n\nاستخدمي القليل من أحمر الخدود، ومشطاً نظيفاً للحواجب، ولمسة من الماسكارا ومرطب الشفاه. لا تحتاجين إلى استخدام كل المنتجات يومياً؛ اختاري ما يجعلك تشعرين بالراحة.\n\nنظفي أدوات المكياج بانتظام، ولا تشاركي أدوات العين والشفاه مع الآخرين، وأزيلي المكياج قبل النوم."
+  },
+  "2": {
+    "category": "بشرة",
+    "title": "روتين العناية الليلي",
+    "summary": "ثلاث خطوات هادئة للعناية ببشرتك في نهاية اليوم.",
+    "img": "https://images.unsplash.com/photo-1596462502278-27bfdd403348?auto=format&fit=crop&w=900&q=80",
+    "text": "في نهاية اليوم، أزيلي المكياج بلطف واستخدمي منظفاً مناسباً لبشرتك من دون فرك قاسٍ. تجنبي الماء شديد السخونة، وجففي الوجه بالتربيت.\n\nضعي مرطباً مناسباً، وابدئي بأي منتج جديد تدريجياً. لا يلزم أن تكون العناية معقدة أو مليئة بالمستحضرات؛ الاستمرارية والراحة أهم من كثرة الخطوات.\n\nإذا ظهرت حكة أو احمرار مستمر، أوقفي المنتج المسبب واستشيري مختصاً عند الحاجة."
+  },
+  "3": {
+    "category": "بشرة",
+    "title": "العناية الصباحية بخطوات بسيطة",
+    "summary": "كيف ترتبين مستحضرات العناية قبل الخروج؟",
+    "img": "https://images.unsplash.com/photo-1556229010-6c3f2c9ca5f8?auto=format&fit=crop&w=900&q=80",
+    "text": "ابدئي بتنظيف لطيف أو شطف الوجه حسب نوع البشرة، ثم استخدمي مرطباً يناسبك. اختاري المنتجات التي لا تسبب لك تهيجاً.\n\nعند التعرض للشمس، استخدمي واقياً واسع الطيف وفق تعليمات العبوة، ولا تنسي الظل والقبعة والملابس الواقية.\n\nاحتفظي بروتين قصير يسهل تكراره كل صباح، وامنحي المستحضرات وقتاً للاستقرار قبل وضع المكياج."
+  },
+  "4": {
+    "category": "شعر",
+    "title": "أسرار ترتيب الشعر في المنزل",
+    "summary": "عادات بسيطة لشعر مرتب من دون تعقيد.",
+    "img": "https://images.unsplash.com/photo-1527799820374-dcf8d9d4a388?auto=format&fit=crop&w=900&q=80",
+    "text": "اختاري شامبو وبلسماً يناسبان شعرك وفروة رأسك. استخدمي البلسم على الأطراف حسب تعليمات المنتج، وفكي التشابك بهدوء من الأطراف باتجاه الجذور.\n\nخففي الحرارة أثناء التجفيف والتصفيف، وتجنبي شد الشعر بقوة. يمكنك تجربة تسريحات بسيطة مثل الضفيرة أو الربطة الرخوة عندما يناسبك ذلك.\n\nخصصي مكاناً لأدوات الشعر ونظفي الفرشاة بانتظام حتى يصبح ترتيب الشعر أسرع وأسهل."
+  },
+  "5": {
+    "category": "موضة",
+    "title": "خزانة أنيقة بقطع أساسية",
+    "summary": "نسقي إطلالات متنوعة من القطع التي تملكينها.",
+    "img": "https://images.unsplash.com/photo-1483985988355-763728e1935b?auto=format&fit=crop&w=900&q=80",
+    "text": "راجعي خزانتك أولاً واختاري القطع المريحة التي ترتدينها فعلاً. الألوان المحايدة مثل الأسود والبيج والأبيض تسهّل الجمع بين الملابس.\n\nجربي تنسيق قطعة أساسية مع إكسسوار مختلف أو حذاء مناسب للمناسبة. التوازن بين الألوان والخامات يمنح الإطلالة انسجاماً دون الحاجة إلى شراء جديد.\n\nاحتفظي بصور لتنسيقاتك المفضلة كي توفري الوقت عند اختيار الملابس صباحاً."
+  },
+  "6": {
+    "category": "صحة وتغذية",
+    "title": "أفكار لوجبة ملونة ومتوازنة",
+    "summary": "تنويع الأطباق بطريقة سهلة وشهية.",
+    "img": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=80",
+    "text": "اختاري مجموعة متنوعة من الخضروات والفواكه والحبوب الكاملة ومصادر البروتين التي تناسب احتياجاتك. يمكن أن تكون الوجبات بسيطة مثل سلطة الحبوب والخضروات مع مصدر بروتين.\n\nخططي لوجبات قليلة المكونات، واستفيدي من بقايا الطعام المحفوظة بطريقة آمنة. الماء خيار مناسب للترطيب خلال اليوم.\n\nإذا كانت لديك حساسية غذائية أو احتياجات صحية خاصة، فاختاري الطعام وفق توصيات مختصك."
+  },
+  "7": {
+    "category": "أسلوب حياة",
+    "title": "مساحة هادئة في نهاية اليوم",
+    "summary": "أفكار لتنظيم مساء مريح بعيداً عن الانشغال.",
+    "img": "https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?auto=format&fit=crop&w=900&q=80",
+    "text": "حددي وقتاً قصيراً لترتيب المكان وإعداد ما تحتاجينه للصباح التالي. الإضاءة الهادئة وركن مريح للقراءة قد يجعلان نهاية اليوم أكثر متعة.\n\nجربي نشاطاً بسيطاً تستمتعين به، مثل قراءة صفحات من كتاب أو الاستماع إلى موسيقى هادئة أو كتابة أفكار اليوم.\n\nلا يوجد روتين مثالي للجميع؛ عدلي التفاصيل بما يناسب جدولك ومساحتك."
+  },
+  "8": {
+    "category": "موضة",
+    "title": "فن اختيار الألوان المتناسقة",
+    "summary": "دليل عملي لتجربة ألوان جديدة.",
+    "img": "https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=900&q=80",
+    "text": "ابدئي بلون أساسي في الإطلالة ثم اختاري لوناً ثانياً ينسجم معه. يمكن إضافة لمسة ثالثة في الحقيبة أو الحذاء أو المجوهرات.\n\nجربي الألوان في ضوء النهار وقارني تأثيرها بجانب الوجه. لا توجد قاعدة تلزمك بلون معين؛ ذوقك وراحتك هما المرجع.\n\nالتقاط صورة للتنسيق يساعدك على ملاحظة التوازن العام قبل الخروج."
+  },
+  "9": {
+    "category": "مكياج",
+    "title": "حقيبة مكياج صغيرة للسفر",
+    "summary": "اختيارات عملية توفر المساحة والوقت.",
+    "img": "https://images.unsplash.com/photo-1596462502278-27bfdd403348?auto=format&fit=crop&w=900&q=80",
+    "text": "اختاري منتجات متعددة الاستخدامات تناسبك، مثل مرطب ملون وأحمر خدود ومرطب شفاه. ضعي المنتجات في حقيبة سهلة التنظيف.\n\nتحققي من تعليمات نقل السوائل عند السفر، وأغلقي العبوات جيداً. لا تنقلي منتجاً إلى عبوة غير مناسبة لتخزينه.\n\nرتبي الأدوات بحيث تكون المستحضرات اليومية في متناول اليد، واتركي ما لا تحتاجينه في المنزل."
+  },
+  "10": {
+    "category": "شعر",
+    "title": "تسريحات سهلة للأيام المزدحمة",
+    "summary": "لمسات سريعة لإطلالة مرتبة.",
+    "img": "https://images.unsplash.com/photo-1527799820374-dcf8d9d4a388?auto=format&fit=crop&w=900&q=80",
+    "text": "يمكن لفرق الشعر البسيط أو ربطة منخفضة أن يغير مظهر التسريحة في دقائق. استخدمي ربطة ناعمة لا تشد فروة الرأس.\n\nجربي الضفيرة الرخوة أو جمع جزء من الشعر بدبوس مناسب. اختاري التسريحة وفق طول شعرك وطبيعته.\n\nتجنبي الشد المتكرر أو الحرارة المفرطة، وبدلي التسريحة إذا شعرت بعدم الراحة."
+  },
+  "11": {
+    "category": "أسلوب حياة",
+    "title": "ترتيب ركن العناية والجمال",
+    "summary": "أدواتك المفضلة في مكان واحد.",
+    "img": "https://images.unsplash.com/photo-1522337660859-02fbefca4702?auto=format&fit=crop&w=900&q=80",
+    "text": "افرزي المنتجات حسب الاستخدام اليومي أو المناسبات، واجعلي الأكثر استخداماً في متناول اليد. احفظي المستحضرات حسب تعليمات العبوة.\n\nراجعي تاريخ الصلاحية وتعليمات مدة الاستخدام بعد الفتح، وتخلصي من المنتجات التي تغيرت رائحتها أو قوامها.\n\nاختاري منظمات صغيرة يسهل تنظيفها، ورتبي الفرش والأدوات الجافة بعيداً عن الرطوبة."
+  },
+  "12": {
+    "category": "صحة وتغذية",
+    "title": "أفكار لتحضير وجبات خفيفة",
+    "summary": "خيارات متنوعة لوقت العمل أو الدراسة.",
+    "img": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=80",
+    "text": "حضري خيارات سهلة الحمل مثل الفاكهة أو الزبادي أو الخضروات المقطعة مع غموس مناسب. اختاري ما يتناسب مع تفضيلاتك واحتياجاتك.\n\nاستخدمي عبوات نظيفة ومحكمة، واحفظي الأطعمة القابلة للتلف في درجة حرارة مناسبة. تنويع الخيارات يساعدك على الاستمتاع بها.\n\nليس عليك اتباع قائمة ثابتة؛ المهم أن تكون الوجبات مناسبة لك ولروتينك."
+  }
 };
-
-
 
 // === تعريف محطات الراديو الموسيقية ===
 
@@ -1738,7 +1831,7 @@ function checkSecretCode() {
         document.getElementById('name-modal').style.display = 'flex';
         document.getElementById('search-wrapper').style.display = 'none';
     } else {
-        alert("دالة البحث لاتعمل هنالك مشكلة بالشبكة.");
+        searchMagazine(val);
     }
 }
 
@@ -3090,24 +3183,28 @@ async function deleteAllPrivateMessages() {
 
 
 
-function showArticle(id) {
-
-    const a = articlesData[id];
-
-    if(a) {
-
-        document.getElementById('view-img').src = a.img;
-
-        document.getElementById('view-title').textContent = a.title;
-
-        document.getElementById('view-text').innerHTML = a.text;
-
-        document.getElementById('article-viewer').style.display = 'block';
-
-    }
-
+let magCategory='الكل',magQuery='';
+function normalizeMagazineSearch(value){return String(value||'').toLowerCase().normalize('NFKC').replace(/[\u064b-\u065f\u0670]/g,'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').trim();}
+function updateMagazine(){
+ let count=0;const q=normalizeMagazineSearch(magQuery);
+ for(const card of document.querySelectorAll('#mag-articles [data-article-id]')){
+  const a=articlesData[card.dataset.articleId];const matches=(magCategory==='الكل'||a.category===magCategory)&&(!q||normalizeMagazineSearch(a.title+' '+a.category+' '+a.summary+' '+a.text).includes(q));
+  card.hidden=!matches;if(matches)count++;
+ }
+ for(const button of document.querySelectorAll('[data-mag-category]'))button.setAttribute('aria-pressed',String(button.dataset.magCategory===magCategory));
+ document.getElementById('mag-count').textContent=count+' مقالاً';document.getElementById('mag-empty').hidden=!!count;
+ document.getElementById('mag-list-title').textContent=magQuery?'نتائج البحث':magCategory==='الكل'?'أحدث المقالات':magCategory;
 }
-
+function filterMagazine(category){magCategory=category;magQuery='';document.getElementById('header-search').value='';updateMagazine();}
+function searchMagazine(value){magCategory='الكل';magQuery=value;updateMagazine();document.getElementById('mag-list-title').scrollIntoView({behavior:'smooth',block:'start'});}
+function showArticle(id) {
+ const a=articlesData[id];if(!a)return;
+ const image=document.getElementById('view-img');image.style.visibility='visible';image.onerror=()=>{image.style.visibility='hidden';};image.src=a.img;
+ document.getElementById('view-title').textContent=a.title;
+ document.getElementById('view-text').textContent=a.text;
+ document.getElementById('mag-view-category').textContent=a.category+' · دليل الجمال';
+ const viewer=document.getElementById('article-viewer');viewer.style.display='block';viewer.scrollTop=0;viewer.querySelector('.close-article-btn')?.focus();
+}
 function closeArticle() { document.getElementById('article-viewer').style.display = 'none'; }
 
 
