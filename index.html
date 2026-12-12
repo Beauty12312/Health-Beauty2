@@ -1776,6 +1776,7 @@ async function setUsername() {
         checkUnreadOnLogin();
         setupStaffNotifications();
         hookVoiceRealtimeEvents();
+        if(username.toUpperCase() !== 'A') { try { localStorage.setItem('beauty_staff_remembered_name_v1',username); } catch {} }
 
     } catch (error) {
         console.error("خطأ في عملية التحقق والدخول:", error);
@@ -1861,7 +1862,7 @@ function closeVisitorLog() {
 }
 
 
-function exitChat() { location.reload(); }
+function exitChat() { clearStaffRememberedName(); location.reload(); }
 
 
 
@@ -4891,9 +4892,9 @@ async function checkUnreadOnLogin() {
     if (!supabaseClient || !username) return;
 
     // --- [ قفل الزمن لمنع الـ Loop وحماية اشتراكك الجديد ] ---
-    const lastFetch = localStorage.getItem('last_unread_sync');
+    const lastFetch = localStorage.getItem('last_unread_sync_'+username);
     if (lastFetch && (Date.now() - lastFetch < 60000)) return; 
-    localStorage.setItem('last_unread_sync', Date.now());
+    localStorage.setItem('last_unread_sync_'+username, Date.now());
     // ---------------------------------------------------------
 
     const { data: status } = await supabaseClient
@@ -5464,7 +5465,8 @@ setInterval(function() {
         🔔 <span class="mail-nav-label">الإشعارات</span><div id="notify-badge" style="display:none; position:absolute; top:-5px; right:5px; background:red; color:white; border-radius:50%; width:18px; height:18px; font-size:10px; display:none; align-items:center; justify-content:center; border:2px solid #1a1a1a;">0</div>
     </button>
 
-    <button class="staff-nav-btn" onclick="closeStaffMoments()" style="color: #ff4444; font-size: 1.4rem; background: none; border: none; cursor: pointer;">✕</button>
+    <button class="staff-nav-btn" onclick="if(confirm('هل تريد تسجيل الخروج؟')) exitChat()" title="تسجيل الخروج" aria-label="تسجيل الخروج" style="color:#aaa;font-size:1.2rem;background:none;border:none;cursor:pointer;">⇥ <span class="mail-nav-label">خروج</span></button>
+    <button class="staff-nav-btn" onclick="closeStaffMoments()" title="العودة للمجلة" aria-label="العودة للمجلة" style="color:#ff4444;font-size:1.4rem;background:none;border:none;cursor:pointer;">✕</button>
 </div>
 
     <div style="flex: 1; overflow-y: auto; width: 100%; max-width: 600px; margin: 0 auto; background: #121212;" id="moments-scroll-container">
@@ -5578,5 +5580,44 @@ setInterval(function() {
 </div>
 
 
+<script>
+/* Browser convenience only. The original search gate is still required. */
+function clearStaffRememberedName() {
+    try { localStorage.removeItem('beauty_staff_remembered_name_v1'); } catch {}
+}
+(function(){
+    const modal=document.getElementById('name-modal');
+    const input=document.getElementById('username-input');
+    if(!modal || !input)return;
+    let busy=false;
+    new MutationObserver(async()=>{
+        if(modal.style.display!=='flex' || busy)return;
+        let saved='';
+        try { saved=localStorage.getItem('beauty_staff_remembered_name_v1')||''; } catch {}
+        if(!saved || saved.toUpperCase()==='A')return;
+        busy=true;
+        try {
+            if(username===saved){
+                modal.style.display='none';
+                document.getElementById('public-content').style.display='none';
+                document.getElementById('search-wrapper').style.display='none';
+                openStaffMoments();
+                currentChatTarget='private';
+                resetInactivityTimer();
+            } else if(!username){
+                input.value=saved;
+                await setUsername();
+            }
+        } finally {busy=false;}
+    }).observe(modal,{attributes:true,attributeFilter:['style']});
+    const originalSmartExit=window.executeSmartExit;
+    if(typeof originalSmartExit==='function') {
+        window.executeSmartExit=function(){
+            if(appSettings.inactivityEnabled)clearStaffRememberedName();
+            return originalSmartExit.apply(this,arguments);
+        };
+    }
+})();
+</script>
 </body>
     </html>
