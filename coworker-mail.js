@@ -395,22 +395,22 @@ if(typeof originalNameLogin==='function')window.setUsername=async function(){
     me=await loginAdminWithPin(pin);
    }
    nameInput.value='A';aField.value='';
-   await originalNameLogin();
-   if(username==='A'){localStorage.setItem('beauty_staff_remembered_name_v1','A');safe(backgroundTick)();}
+   const saved=await originalNameLogin();
+   if(saved&&username==='A'){localStorage.setItem('beauty_staff_remembered_name_v1','A');safe(backgroundTick)();}
   }catch(e){alert(e.message||'تعذر التحقق من حساب A');}
  }else{
   if(nameInput)nameInput.value=name;
-  await originalNameLogin();
-  if(username===name){safe(async()=>{me=await ensureIdentity(name);await directory();await syncUnread();})();}
+  const saved=await originalNameLogin();
+  if(saved&&username===name){safe(async()=>{me=await ensureIdentity(name);await directory();await syncUnread();})();}
  }
 };
 window.refreshCoworkerDirectory=async()=>{
- const p=await profile(username);if(!p)return;
- ++epoch;me=p;rooms=[];people=[];mailVisitors=[];mailSummaries.clear();renderSig='';
- await directory();
+ const name=username,p=await profile(name);if(!p||username!==name)return;
+ me=p;renderSig='';
  if(root?.isConnected&&root.style.display==='flex'){
-  if(room)await refreshThread();else{ensureListUI();drawMailDirectory();await refreshList();}
- }
+  if(room){await directory();await refreshThread();}
+  else{if(listLoading){setTimeout(safe(()=>window.refreshCoworkerDirectory()),400);return;}await refreshList();}
+ }else await directory();
 };
 window.openCoworkerMail=safe(open);window.closeCoworkerMail=()=>{cancelRecording();mediaUrls.clear();cacheUid='';rooms=[];rows=[];people=[];mailVisitors=[];mailSummaries.clear();if(root?.isConnected){root.style.display='none';clearInterval(poll);room=null;me=null;}};
 const modal=$('settings-modal');if(modal)new MutationObserver(()=>{if(modal.style.display==='flex')safe(settings)();}).observe(modal,{attributes:true,attributeFilter:['style']});
