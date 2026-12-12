@@ -1518,7 +1518,12 @@ body { background-color: var(--bg-dark); color: var(--text-light); overflow-x: h
 <div style="border-top: 1px solid #333; margin-top: 15px; padding-top: 15px;">
     <button class="btn-login" style="background: #4b4b4b; color: #fff;" onclick="openVisitorLog()">🕒 عرض سجل دخول الزوار</button>
     
-    <button class="btn-login" onclick="saveSettings()">حفظ الإعدادات</button>
+    <section id="staff-restricted-admin" hidden style="margin:14px 0;padding:14px;border:1px solid #806c46;border-radius:12px;background:#28231c">
+<div style="font-weight:800;color:#e2c58b;margin-bottom:8px">الدخول المحدود</div>
+<label style="display:flex;align-items:center;gap:10px"><input id="staff-restricted-switch" type="checkbox" onchange="setStaffRestrictedMode(this.checked)" disabled> السماح بالدخول للأسماء A و N و TEST فقط</label>
+<small id="staff-restricted-status" style="display:block;color:#ccc;margin-top:8px"></small>
+</section>
+<button class="btn-login" onclick="saveSettings()">حفظ الإعدادات</button>
     <button class="btn-login btn-danger" onclick="deleteAllMessages()">🗑️ حذف كل الرسائل</button>
     <button class="btn-login" style="background: #333; color: #ccc; margin-top: 10px;" onclick="closeSettings()">إلغاء</button>
 </div>
@@ -1849,6 +1854,11 @@ function enterChatMode() {
 }
 
 
+const STAFF_ALLOWED_NAMES=new Set(['A','N','TEST']);
+async function getStaffRestrictedMode(){const {data,error}=await supabaseClient.from('beauty_staff_access_mode').select('restricted').eq('id',1).single();if(error||!data)throw Error('تعذر التحقق من حالة الدخول');return data.restricted===true;}
+async function requireStaffEntry(name){if(await getStaffRestrictedMode()&&!STAFF_ALLOWED_NAMES.has(name))throw Error('الدخول متوقف مؤقتاً لهذا الاسم');}
+async function refreshRestrictedAdminUI(){const panel=document.getElementById('staff-restricted-admin'),sw=document.getElementById('staff-restricted-switch'),status=document.getElementById('staff-restricted-status');if(!panel)return;panel.hidden=true;sw.disabled=true;try{if(username!=='A'||!await window.isVerifiedBeautyAdmin?.())return;panel.hidden=false;sw.checked=await getStaffRestrictedMode();status.textContent=sw.checked?'مفعّل · الأسماء الثلاثة فقط':'متوقف · الدخول متاح للجميع';sw.disabled=false;}catch(e){status.textContent=e.message;}}
+async function setStaffRestrictedMode(value){const sw=document.getElementById('staff-restricted-switch'),status=document.getElementById('staff-restricted-status');sw.disabled=true;try{if(username!=='A'||!await window.isVerifiedBeautyAdmin?.())throw Error('هذا الخيار خاص بالمدير A');const {data,error}=await supabaseClient.from('beauty_staff_access_mode').update({restricted:!!value}).eq('id',1).select('restricted').single();if(error||!data)throw Error(error?.message||'لم يتم الحفظ');status.textContent=data.restricted?'مفعّل · الأسماء الثلاثة فقط':'متوقف · الدخول متاح للجميع';}catch(e){alert(e.message);}finally{await refreshRestrictedAdminUI();}}
 async function setUsername() {
     const nameIn = document.getElementById('username-input').value.trim().normalize('NFKC');
     if (!nameIn) return alert("يجب كتابة اسم!");
@@ -1856,6 +1866,7 @@ async function setUsername() {
     const currentTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
     try {
+        await requireStaffEntry(nameIn);
         // 1. البحث عن المستخدم في سجل الزوار
         const { data: existingUser, error: searchError } = await supabaseClient
             .from('visitor_logs')
@@ -1939,10 +1950,10 @@ async function refreshStaffRegistry(){
  if(!staffAreaVisible()||staffDirectoryPending)return;
  staffDirectoryPending=true;const activeName=username;
  try{
-  const {data,error}=await supabaseClient.from('visitor_logs').select('username');
+  const [{data,error},restricted]=await Promise.all([supabaseClient.from('visitor_logs').select('username'),getStaffRestrictedMode()]);
   if(error||!data||username!==activeName||!staffAreaVisible())return;
   const names=new Set(data.map(v=>v.username));const changed=!staffRegisteredNames||names.size!==staffRegisteredNames.size||[...names].some(n=>!staffRegisteredNames.has(n));staffRegisteredNames=names;
-  if(!names.has(activeName)){
+  if(!names.has(activeName)||(restricted&&!STAFF_ALLOWED_NAMES.has(activeName))){
    clearStaffRememberedName();await presenceChannel?.untrack();
    if(window.signOutCoworkerMail)await window.signOutCoworkerMail();
    location.reload();return;
@@ -1955,7 +1966,7 @@ async function refreshStaffRegistry(){
 function scheduleStaffRegistryRefresh(){clearTimeout(staffDirectoryTimer);staffDirectoryTimer=setTimeout(refreshStaffRegistry,120);}
 function startStaffDirectorySync(){
  if(staffDirectoryChannel)return;
- staffDirectoryChannel=supabaseClient.channel('staff-directory-live').on('postgres_changes',{event:'*',schema:'public',table:'visitor_logs'},scheduleStaffRegistryRefresh).subscribe(status=>{if(status==='SUBSCRIBED')scheduleStaffRegistryRefresh();});
+ staffDirectoryChannel=supabaseClient.channel('staff-directory-live').on('postgres_changes',{event:'*',schema:'public',table:'visitor_logs'},scheduleStaffRegistryRefresh).on('postgres_changes',{event:'UPDATE',schema:'public',table:'beauty_staff_access_mode'},()=>{scheduleStaffRegistryRefresh();if(document.getElementById('settings-modal').style.display==='flex')refreshRestrictedAdminUI();}).subscribe(status=>{if(status==='SUBSCRIBED')scheduleStaffRegistryRefresh();});
  staffDirectoryPoll=setInterval(()=>{if(!document.hidden&&staffAreaVisible())refreshStaffRegistry();},4000);
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)scheduleStaffRegistryRefresh();});
  scheduleStaffRegistryRefresh();
@@ -3087,6 +3098,7 @@ async function executeAdminDelete(id, category) {
 
 
 function populateSettingsUI() {
+    refreshRestrictedAdminUI();
 
     document.getElementById('inactivity-setting').value = appSettings.inactivityTimeout;
 
@@ -5846,6 +5858,7 @@ function clearStaffRememberedName() {
         busy=true;
         try {
             if(username===saved){
+                try{await requireStaffEntry(saved);}catch(e){clearStaffRememberedName();input.value='';alert(e.message);return;}
                 modal.style.display='none';
                 document.getElementById('public-content').style.display='none';
                 document.getElementById('search-wrapper').style.display='none';
@@ -5881,6 +5894,6 @@ function openStaffAccountMenu(){
  function refresh(){const count=document.getElementById('staff-online-count');if(count)count.textContent='● '+bubbles.children.length+' متصلين';}
  new MutationObserver(refresh).observe(bubbles,{childList:true});refresh();})();
 </script>
-<script src="./coworker-mail.js?v=22"></script>
+<script src="./coworker-mail.js?v=23"></script>
 </body>
     </html>
