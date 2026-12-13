@@ -3,7 +3,8 @@
 begin;
 alter table public.beauty_mail_messages add column if not exists personal_timer_seconds integer check (personal_timer_seconds between 0 and 86400);
 alter table public.beauty_mail_messages add column if not exists timer_recipients uuid[];
-grant select (personal_timer_seconds,timer_recipients), insert (personal_timer_seconds) on public.beauty_mail_messages to authenticated;
+alter table public.beauty_mail_messages add column if not exists timer_mode text check (timer_mode in ('shared','personal'));
+grant select (personal_timer_seconds,timer_recipients,timer_mode), insert (personal_timer_seconds,timer_mode) on public.beauty_mail_messages to authenticated;
 
 create or replace function beauty_mail_internal.prepare_message()
 returns trigger language plpgsql set search_path to '' as $function$
@@ -12,6 +13,7 @@ begin
  if tg_op='INSERT' then
   select timer_seconds,members into strict secs,roster from public.beauty_mail_rooms where id=new.room_id;
   new.created_at=now();
+  if new.timer_mode='shared' then new.personal_timer_seconds=secs; end if;
   if new.personal_timer_seconds is null then
    new.timer_recipients=null;
    new.expires_at=case when secs>0 then now()+make_interval(secs=>secs) else null end;
@@ -21,7 +23,7 @@ begin
   end if;
   if new.reply_id is not null and not exists(select 1 from public.beauty_mail_messages where id=new.reply_id and room_id=new.room_id) then raise exception 'Invalid reply'; end if;
  else
-  if new.id is distinct from old.id or new.room_id is distinct from old.room_id or new.sender_id is distinct from old.sender_id or new.created_at is distinct from old.created_at or new.expires_at is distinct from old.expires_at or new.personal_timer_seconds is distinct from old.personal_timer_seconds or new.timer_recipients is distinct from old.timer_recipients then raise exception 'Immutable message metadata'; end if;
+  if new.id is distinct from old.id or new.room_id is distinct from old.room_id or new.sender_id is distinct from old.sender_id or new.created_at is distinct from old.created_at or new.expires_at is distinct from old.expires_at or new.personal_timer_seconds is distinct from old.personal_timer_seconds or new.timer_recipients is distinct from old.timer_recipients or new.timer_mode is distinct from old.timer_mode then raise exception 'Immutable message metadata'; end if;
   if new.body is distinct from old.body then new.edited_at=now(); end if;
  end if;
  return new;
