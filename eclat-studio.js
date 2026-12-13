@@ -13,23 +13,33 @@ const mast=node('header','el-mast'),brand=node('div','el-mast-brand');
 brand.append(node('strong','','ÉCLAT'),node('small','','EDITORIAL STUDIO'));
 mast.append(node('div','el-mast-mark','É'),brand,iconButton('الإعدادات','settings',()=>window.openEditorialPreferences?.()),iconButton('العودة للمجلة','home',()=>window.executeSmartExit?.()));
 staff.prepend(mast);
-function hero(cls,kicker,title,desc){const box=node('section',cls);box.append(node('div','el-orbit'),node('span','el-kicker',kicker),node('h2','',title),node('p','',desc));return box;}
+const moods={dawn:{title:'ضوء الصباح',subtitle:'بداية جديدة، وأفكار تستحق أن تُروى.',greeting:'صباح الخير',symbol:'sunrise'},emerald:{title:'نبض النهار',subtitle:'لحظات صغيرة تصنع يوماً جميلاً.',greeting:'نهارك جميل',symbol:'sun'},twilight:{title:'أفق المساء',subtitle:'بين هدوء المساء ودفء اللقاء.',greeting:'مساء الخير',symbol:'twilight'},midnight:{title:'سكون الليل',subtitle:'لحظات هادئة، ورفقة لا تغيب.',greeting:'أهلاً في هدوء الليل',symbol:'moon'}};
+function phase(){const h=new Date().getHours();return window.editorialVisualPhase?.()||(h>=5&&h<11?'dawn':h>=11&&h<17?'emerald':h>=17&&h<21?'twilight':'midnight');}
+function hero(cls,kicker,title,desc){
+ const box=node('section',cls),art=node('div','el-celestial');
+ art.setAttribute('aria-hidden','true');art.append(node('i','el-celestial-globe'),node('i','el-celestial-ring'),node('i','el-celestial-ring el-ring-two'),node('i','el-celestial-spark'),node('i','el-horizon'));
+ const content=node('div','el-hero-content');content.append(node('span','el-kicker',kicker),node('h2','',title),node('p','',desc));
+ const footer=node('div','el-hero-foot');footer.append(node('span','el-phase-name'),node('time','el-local-time'));
+ box.append(art,content,footer);return box;
+}
+function updateHero(box,person=''){const key=phase(),m=moods[key]||moods.midnight,d=new Date();if(box.dataset.mood!==key){box.dataset.mood=key;box.querySelector('.el-phase-name').textContent=m.title;if(person){box.querySelector('h2').textContent=m.greeting+'، '+person;box.querySelector('p').textContent=m.subtitle;}}else if(person&&box.dataset.person!==person){box.querySelector('h2').textContent=m.greeting+'، '+person;}box.dataset.person=person;const t=box.querySelector('time'),value=d.toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'});if(t.textContent!==value)t.textContent=value;}
 const welcome=hero('el-welcome','THE DAILY EDIT','أهلاً بك','مساحة للإبداع والتواصل مع زملائك.');
 scroll.prepend(welcome);
 const peopleTitle=staff.querySelector('.staff-section-title h2');if(peopleTitle)peopleTitle.textContent='نبض الزملاء';
 const feedTitle=staff.querySelector('.staff-feed-heading h3');if(feedTitle)feedTitle.textContent='معرض اليوميات';
 const feedSub=staff.querySelector('.staff-feed-heading small');if(feedSub)feedSub.textContent='لحظات الفريق';
 function color(name){let hash=0;for(const c of name)hash=(hash*31+c.codePointAt(0))|0;return ['#ecc29a','#cda7de','#8edbc9','#f1a4b9','#9dbcf4','#e8d28c'][Math.abs(hash)%6];}
-function presence(){const bar=$('staff-online-bubbles');if(!bar)return;for(const item of bar.children){const name=item.querySelector('span')?.textContent?.trim()||'';item.style.setProperty('--el-person',color(name));}}
+function presence(){const bar=$('staff-online-bubbles');if(!bar)return;for(const item of bar.children){const name=item.querySelector('span')?.textContent?.trim()||'';item.style.setProperty('--el-person',color(name==='أنت'?String(typeof username==='undefined'?'':username):name));item.classList.add('el-presence-person');}}
 const bar=$('staff-online-bubbles');if(bar){new MutationObserver(presence).observe(bar,{childList:true});presence();}
 let wasOpen=false,lastName='';
-function syncStaff(){if(!logged()||!visible(staff)){wasOpen=false;return;}const name=String(username);if(!wasOpen||lastName!==name){const hour=new Date().getHours();welcome.querySelector('h2').textContent=(hour<12?'صباح الخير، ':hour<18?'أهلاً بك، ':'مساء الخير، ')+name;welcome.style.setProperty('--el-person',color(name));staff.classList.remove('el-enter');void staff.offsetWidth;staff.classList.add('el-enter');setTimeout(()=>staff.classList.remove('el-enter'),1200);lastName=name;presence();}wasOpen=true;}
+function syncStaff(){if(!logged()||!visible(staff)){wasOpen=false;return;}const name=String(username);if(!wasOpen||lastName!==name){updateHero(welcome,name);welcome.style.setProperty('--el-person',color(name));staff.classList.remove('el-enter');void staff.offsetWidth;staff.classList.add('el-enter');setTimeout(()=>staff.classList.remove('el-enter'),1200);lastName=name;presence();}updateHero(welcome,name);wasOpen=true;}
 new MutationObserver(syncStaff).observe(staff,{attributes:true,attributeFilter:['style']});
 syncStaff();
+setInterval(()=>{if(logged()){if(visible(staff))updateHero(welcome,String(username));const root=$('bm-root'),card=root?.querySelector('.el-mail-welcome');if(visible(root)&&card)updateHero(card);}},15000);
 let mailObserver=null,mailRoot=null,seenMessages=new Set(),lastThread=false;
 function syncMail(){const root=$('bm-root');if(!root||!logged()||!visible(root))return;const main=root.querySelector('.bm-main');if(!main)return;
  const list=$('bm-directory-list');
- if(list&&!main.querySelector('.el-mail-welcome')){const card=hero('el-mail-welcome','CORRESPONDENCE','المراسلات','كل حديث يبدأ بلحظة جميلة.');main.prepend(card);}
+ if(list&&!main.querySelector('.el-mail-welcome')){const card=hero('el-mail-welcome','CORRESPONDENCE','المراسلات','كل حديث يبدأ بلحظة جميلة.');main.prepend(card);updateHero(card);}if(list){const card=main.querySelector('.el-mail-welcome');if(card)updateHero(card);}
  if(list)for(const av of list.querySelectorAll('.bm-contact-avatar')){const name=av.closest('.bm-contact-line')?.querySelector('.bm-contact-info b')?.textContent||'';av.style.setProperty('--el-person',color(name));}
  const thread=root.classList.contains('bm-thread');if(thread){const next=new Set();for(const b of main.querySelectorAll('.bm-bubble[id]')){next.add(b.id);if(lastThread&&!seenMessages.has(b.id)){b.classList.add('el-new-message');setTimeout(()=>b.classList.remove('el-new-message'),450);}}seenMessages=next;}else seenMessages.clear();lastThread=thread;
 }
