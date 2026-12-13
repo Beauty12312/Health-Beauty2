@@ -1943,6 +1943,7 @@ async function logVisitorEntry(name,currentPhoto) {
  return data;
 }
 let staffDirectoryChannel=null,staffDirectoryTimer=null,staffDirectoryPoll=null,staffDirectoryPending=false,staffRegisteredNames=null;
+const editorialAvatarDirectory=new Map();
 function staffAreaVisible(){
  return !!username&&['staff-moments-interface','bm-root','private-chat-interface','chat-interface'].some(id=>{const el=document.getElementById(id);return el&&el.style.display==='flex';});
 }
@@ -1950,14 +1951,16 @@ async function refreshStaffRegistry(){
  if(!staffAreaVisible()||staffDirectoryPending)return;
  staffDirectoryPending=true;const activeName=username;
  try{
-  const [{data,error},restricted]=await Promise.all([supabaseClient.from('visitor_logs').select('username'),getStaffRestrictedMode()]);
+  const [{data,error},restricted]=await Promise.all([supabaseClient.from('visitor_logs').select('username,photo_url'),getStaffRestrictedMode()]);
   if(error||!data||username!==activeName||!staffAreaVisible())return;
   const names=new Set(data.map(v=>v.username));const changed=!staffRegisteredNames||names.size!==staffRegisteredNames.size||[...names].some(n=>!staffRegisteredNames.has(n));staffRegisteredNames=names;
+  editorialAvatarDirectory.clear();for(const v of data)if(v.username&&v.photo_url)editorialAvatarDirectory.set(v.username,v.photo_url);
   if(!names.has(activeName)||(restricted&&!STAFF_ALLOWED_NAMES.has(activeName))){
    clearStaffRememberedName();await presenceChannel?.untrack();
    if(window.signOutCoworkerMail)await window.signOutCoworkerMail();
    location.reload();return;
   }
+  refreshEditorialAvatars();
   if(presenceChannel)updateOnlineUsersList(presenceChannel.presenceState());
   if(document.getElementById('visitors-sidebar')?.classList.contains('open'))await renderVisitorsList(true);
   if(changed&&typeof window.refreshCoworkerDirectory==='function')await window.refreshCoworkerDirectory();
@@ -3451,12 +3454,10 @@ async function renderVisitorsList(quiet=false) {
         }
 
         const item = document.createElement('div');
-        item.className = 'visitor-item';
+        item.className = 'visitor-item el-colleague-card'+(isOnline?' el-colleague-online':'');
         item.innerHTML = `
             <div style="position: relative; flex-shrink: 0;">
-                <img src="${v.photo_url || 'https://ui-avatars.com/api/?name='+v.username}" 
-                     class="${borderClass}"
-                     style="width: 50px; height: 50px; border-radius: 50%; object-fit: cover; display: block; border: 2px solid #222;">
+                ${editorialAvatarHtml(v.photo_url,v.username,'el-colleague-avatar '+borderClass)}
                 ${isOnline ? '<div style="position:absolute; bottom:0; right:0; width:12px; height:12px; background:#00c851; border:2px solid #111; border-radius:50%;"></div>' : ''}
             </div>
             <div style="flex: 1;">
@@ -3495,6 +3496,7 @@ async function renderVisitorsList(quiet=false) {
 
         container.appendChild(item);
     });
+    refreshEditorialAvatars();
 }
 
 
@@ -3914,10 +3916,35 @@ function staffSoftTime(value) {
 function staffCommentKey(c, i) {
     return String(c.id || [c.user,c.created_at || c.time || '',i].join('|'));
 }
-function staffSafeAvatar(url, name) {
-    try { const u = new URL(url); if(u.protocol === 'https:') return staffEscape(u.href); } catch {}
-    return 'https://ui-avatars.com/api/?name='+encodeURIComponent(name || 'User');
+function editorialAvatarFallback(name){
+ const label=Array.from(String(name||'').trim()).slice(0,1).join('')||'✧';
+ const initial=staffEscape(label);let hash=0;for(const c of String(name||''))hash=(hash*31+c.codePointAt(0))|0;
+ const hue=((hash%360)+360)%360;
+ return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80"><defs><linearGradient id="a" x2="1" y2="1"><stop stop-color="hsl('+hue+',30%,40%)"/><stop offset="1" stop-color="#1e263d"/></linearGradient></defs><rect width="80" height="80" rx="40" fill="url(#a)"/><circle cx="40" cy="40" r="36" fill="none" stroke="#e8d0bb" stroke-opacity=".65"/><text x="40" y="43" text-anchor="middle" dominant-baseline="middle" font-family="Arial,sans-serif" font-size="33" fill="#fff3e5">'+initial+'</text></svg>');
 }
+function editorialAvatarUrl(url,name){
+ const key=String(name||'').trim();
+ const current=key&&key===String(username||'')?userPhoto:null;
+ for(const candidate of [current,editorialAvatarDirectory.get(key),url]){
+  if(!candidate)continue;
+  try{const u=new URL(candidate);if(u.protocol==='https:'&&u.hostname!=='ui-avatars.com'&&u.hostname!=='www.ui-avatars.com')return u.href;}catch{}
+ }
+ return editorialAvatarFallback(key);
+}
+function staffSafeAvatar(url,name){return staffEscape(editorialAvatarUrl(url,name));}
+function editorialAvatarHtml(url,name,cls=''){
+ return '<img class="el-person-avatar '+cls+'" src="'+staffSafeAvatar(url,name)+'" data-el-avatar-name="'+staffEscape(name||'')+'" data-el-avatar-saved="'+staffEscape(url||'')+'" alt="">';
+}
+function refreshEditorialAvatars(){
+ if(!username||document.documentElement.classList.contains('ed-screen-locked'))return;
+ const me=document.getElementById('current-user-avatar-moment');
+ if(me){me.dataset.elAvatarName=username;me.dataset.elAvatarSaved=userPhoto||'';me.classList.add('el-person-avatar');}
+ for(const img of document.querySelectorAll('#staff-moments-interface img[data-el-avatar-name],#notif-dropdown img[data-el-avatar-name]')){
+  const next=editorialAvatarUrl(img.dataset.elAvatarSaved,img.dataset.elAvatarName);
+  if(img.getAttribute('src')!==next&&img.dataset.elFailed!==next)img.src=next;
+ }
+}
+document.addEventListener('error',e=>{const img=e.target;if(img?.tagName==='IMG'&&img.hasAttribute('data-el-avatar-name')){const fallback=editorialAvatarFallback(img.dataset.elAvatarName);if(img.getAttribute('src')!==fallback){img.dataset.elFailed=img.getAttribute('src');img.src=fallback;}}},true);
 function selectStaffCommentReply(momentId,index) {
     const row=document.getElementById('comment-'+momentId+'-'+index);
     const input=document.getElementById('input-comment-'+momentId);
@@ -3938,6 +3965,7 @@ function cancelStaffCommentReply(momentId) {
 async function loadMoments() {
     const feed = document.getElementById('moments-feed');
     if (!feed) return;
+    refreshEditorialAvatars();
 
     const { data: moments, error } = await supabaseClient
         .from('staff_moments')
@@ -3998,18 +4026,18 @@ async function loadMoments() {
             `;
         }
 
-        let commentsHTML = '<div style="padding: 10px 15px; border-top: 1px solid #2a2a2a; background: #1a1a1a;">';
+        let commentsHTML = '<div class="el-comment-section">';
         if (m.comments && Array.isArray(m.comments)) {
             m.comments.forEach((c, index) => {
                 const isCommentMine = c.user === username;
-                const commentAvatar = staffSafeAvatar(c.avatar,c.user);
+                const commentAvatar = editorialAvatarHtml(c.avatar,c.user,'el-comment-avatar');
                 const parentComment = c.reply_to ? m.comments.find((item,i)=>staffCommentKey(item,i)===c.reply_to.key) : null;
                 
                 commentsHTML += `
-                    <div id="comment-${m.id}-${index}" data-comment-key="${staffEscape(staffCommentKey(c,index))}" style="display: flex; gap: 10px; margin-bottom: 12px; align-items: flex-start;">
-                        <img src="${commentAvatar}" style="width: 30px; height: 30px; border-radius: 50%; object-fit: cover; border: 1px solid #333;">
-                        <div style="flex: 1;">
-                            <div style="background: #262626; padding: 8px 12px; border-radius: 12px; display: inline-block; max-width: 85%;">
+                    <div id="comment-${m.id}-${index}" data-comment-key="${staffEscape(staffCommentKey(c,index))}" class="el-comment-row">
+                        ${commentAvatar}
+                        <div class="el-comment-body">
+                            <div class="el-comment-bubble">
                                 <b style="color: #FFD700; font-size: 0.75rem; display: block;">${staffEscape(c.user)}</b>
                                 ${c.reply_to ? `<div class="comment-quote">رد على ${staffEscape(parentComment?.user || c.reply_to.user || "تعليق سابق")}${parentComment ? ": "+staffEscape(String(parentComment.text||"").slice(0,100)) : ""}</div>` : ""}
                                 <span id="comment-text-${m.id}-${index}" style="color: #ddd; font-size: 0.85rem; line-height: 1.4;">${staffEscape(c.text)}</span>
@@ -4029,13 +4057,13 @@ async function loadMoments() {
 
         commentsHTML += `
             <div class="comment-reply-preview"><span id="reply-comment-${m.id}" hidden></span><button type="button" onclick="cancelStaffCommentReply(${m.id})">إلغاء الرد</button></div>
-            <div style="display: flex; gap: 10px; margin-top: 15px; align-items: center;">
-                <img src="${userPhoto || 'https://ui-avatars.com/api/?name='+username}" style="width: 30px; height: 30px; border-radius: 50%; object-fit: cover; border: 1px solid var(--primary-color);">
-                <div style="flex: 1; position: relative; display: flex; align-items: center;">
+            <div class="el-comment-compose">
+                ${editorialAvatarHtml(userPhoto,username,'el-comment-self')}
+                <div class="el-comment-field">
                     <input type="text" id="input-comment-${m.id}" placeholder="اكتب تعليقاً..." 
                         style="width: 100%; background: #2a2a2a; border: 1px solid #444; border-radius: 20px; padding: 7px 40px 7px 15px; color: #fff; outline: none; font-size: 0.8rem;"
                         onkeypress="if(event.key === 'Enter') submitNewComment(${m.id})">
-                    <button onclick="submitNewComment(${m.id})" style="position: absolute; left: 10px; background: none; border: none; color: var(--primary-color); cursor: pointer; font-size: 1rem;">➤</button>
+                    <button type="button" class="el-comment-send" aria-label="إرسال التعليق" onclick="submitNewComment(${m.id})"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 11 18-8-8 18-3-7-7-3Zm7 3 11-11"/></svg></button>
                 </div>
             </div>
         </div>`;
@@ -4046,7 +4074,7 @@ async function loadMoments() {
             <div class="moment-card" id="moment-${m.id}" style="background: #1e1e1e; margin-bottom: 25px; border-radius: 12px; border: 1px solid #333; overflow: hidden; box-shadow: 0 4px 12px rgba(0,0,0,0.3); transition: 0.5s;">
                 <div style="padding: 12px 15px; display: flex; align-items: center; justify-content: space-between;">
                     <div style="display: flex; align-items: center; gap: 10px;">
-                        <img src="${m.avatar_url || 'https://ui-avatars.com/api/?name='+m.username}" style="width: 38px; height: 38px; border-radius: 50%; object-fit: cover; border: 1.5px solid #FFD700;">
+                        ${editorialAvatarHtml(m.avatar_url,m.username,'el-post-avatar')}
                         <div>
                             <b style="color: #fff; font-size: 0.9rem;">${m.username}</b>
                             <div style="color: #666; font-size: 0.65rem;">${new Date(m.created_at).toLocaleDateString('ar-EG')}</div>
@@ -4077,6 +4105,7 @@ async function loadMoments() {
             </div>`;
         feed.innerHTML += card;
     });
+    refreshEditorialAvatars();
     for(const [id,draft] of drafts) {
         const input=document.getElementById(id);
         if(input){input.value=draft.value;if(draft.focused)input.focus({preventScroll:true});}
@@ -4153,7 +4182,7 @@ async function submitNewComment(momentId) {
             id: globalThis.crypto?.randomUUID?.() || String(Date.now())+'-'+Math.random().toString(36).slice(2),
             reply_to: parent ? {key:reply.key,user:parent.user} : null,
             user: username,
-            avatar: userPhoto || `https://ui-avatars.com/api/?name=${username}`,
+            avatar: userPhoto || null,
             text: text,
             created_at: new Date().toISOString()
         };
@@ -4617,7 +4646,7 @@ function showNotificationDropdown(comments) {
         const date=new Date(c.created_at||c.time||''),valid=!Number.isNaN(date.getTime()),key=valid?date.toDateString():'earlier';
         if(key!==dayKey){dayKey=key;const day=valid?(key===new Date().toDateString()?'اليوم':date.toLocaleDateString('ar-EG',{weekday:'long',day:'numeric',month:'long'})):'سابقاً';list.append(n('div','el-notif-day',day));track=n('div','el-notif-track');list.append(track);}
         const item=n('button','staff-notif-row el-notif-item'+(c.isActuallyNew?' new':''));item.type='button';
-        const avatar=n('img');avatar.src=typeof c.avatar==='string'&&c.avatar.startsWith('https://')?c.avatar:'https://ui-avatars.com/api/?name='+encodeURIComponent(c.user||'User');avatar.alt='';avatar.loading='lazy';
+        const avatar=n('img','el-person-avatar');avatar.dataset.elAvatarName=c.user||'';avatar.dataset.elAvatarSaved=c.avatar||'';avatar.src=editorialAvatarUrl(c.avatar,c.user);avatar.alt='';avatar.loading='lazy';
         const body=n('div','el-notif-body'),meta=n('div','el-notif-meta');
         meta.append(n('b','',String(c.user||'زميل')));
         if(valid){const time=n('time','',date.toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'}));time.dateTime=date.toISOString();meta.append(time);}
