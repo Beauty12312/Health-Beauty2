@@ -73,10 +73,10 @@ alter policy mail_message_edit on public.beauty_mail_messages using (
 -- A sender must not bypass the message visibility policy via the upload-path fallback.
 -- Only use this helper for paths owned by the caller; it returns no message content.
 create or replace function beauty_mail_internal.own_media_is_linked(p text)
-returns boolean language sql stable security definer set search_path to '' as $
+returns boolean language sql stable security definer set search_path to '' as $media_guard$
  select case when auth.uid() is null or split_part(p,'/',2)<>auth.uid()::text then true
  else exists(select 1 from public.beauty_mail_messages m where m.body=p and m.media_type in ('image','video','audio')) end
-$;
+$media_guard$;
 revoke all on function beauty_mail_internal.own_media_is_linked(text) from public,anon;
 grant execute on function beauty_mail_internal.own_media_is_linked(text) to authenticated;
 alter policy beauty_mail_media_read on storage.objects using (
