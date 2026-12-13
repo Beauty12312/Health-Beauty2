@@ -274,3 +274,51 @@ html body #staff-moments-interface #visitors-sidebar{background:radial-gradient(
 #notif-dropdown .el-notif-clear:disabled{opacity:.4;cursor:default}
 #notif-dropdown .el-notif-status{grid-column:1/-1;color:#e0cfe5;font-size:11px;line-height:1.5;text-align:center;min-height:0}
 #notif-dropdown .el-notif-status:empty{display:none}
+
+/* The six living accents — decorative, silent, and grounded in real activity. */
+#bm-root .el-atmospheric-message{--el-msg-hue:272;--el-msg-light:hsl(var(--el-msg-hue),70%,78%)}
+#bm-root .el-atmospheric-message[data-el-atmosphere="0"]{--el-msg-hue:38;--el-msg-shape:radial-gradient(ellipse at 85% 0%,#ffd49a24,transparent 62%)}
+#bm-root .el-atmospheric-message[data-el-atmosphere="1"]{--el-msg-hue:272;--el-msg-shape:radial-gradient(ellipse at 8% 8%,#bfa6fa24,transparent 65%)}
+#bm-root .el-atmospheric-message[data-el-atmosphere="2"]{--el-msg-hue:164;--el-msg-shape:radial-gradient(ellipse at 80% 100%,#91e2bd25,transparent 68%)}
+#bm-root .el-atmospheric-message[data-el-atmosphere="3"]{--el-msg-hue:337;--el-msg-shape:radial-gradient(ellipse at 12% 100%,#f2a0be24,transparent 70%)}
+#bm-root .el-atmospheric-message[data-el-atmosphere="4"]{--el-msg-hue:204;--el-msg-shape:radial-gradient(ellipse at 50% 0%,#a4d8ff26,transparent 68%)}
+#bm-root .el-atmospheric-message[data-el-atmosphere="5"]{--el-msg-hue:313;--el-msg-shape:radial-gradient(ellipse at 100% 45%,#e0a9e925,transparent 70%)}
+#bm-root .el-atmospheric-message[data-el-atmosphere="6"]{--el-msg-hue:181;--el-msg-shape:radial-gradient(ellipse at 0% 45%,#99e4df25,transparent 70%)}
+#bm-root .el-atmospheric-message[data-el-atmosphere="7"]{--el-msg-hue:18;--el-msg-shape:radial-gradient(ellipse at 50% 100%,#ffb8a324,transparent 70%)}
+html body #bm-root .bm-bubble.el-atmospheric-message{isolation:isolate;background:var(--el-msg-shape,none),linear-gradient(145deg,hsl(var(--el-msg-hue),23%,23%),var(--el-surface2,#222b3c))!important;border:1px solid hsla(var(--el-msg-hue),66%,76%,.37)!important;color:#fff3f2!important;box-shadow:0 5px 20px #070b1428,0 0 13px hsla(var(--el-msg-hue),65%,76%,.08)!important}
+html body #bm-root .bm-bubble.el-atmospheric-message.bm-mine{background:var(--el-msg-shape,none),linear-gradient(135deg,hsl(var(--el-msg-hue),39%,83%),hsl(var(--el-msg-hue),24%,73%))!important;color:#221e32!important;border:1px solid hsla(var(--el-msg-hue),75%,94%,.75)!important}
+#bm-root .el-atmospheric-message .el-message-glimmer{position:absolute;inset:0;pointer-events:none;z-index:-1;overflow:hidden;border-radius:inherit;background:radial-gradient(circle at 8% 22%,var(--el-msg-light) 0 1px,transparent 1.8px),radial-gradient(circle at 91% 73%,var(--el-msg-light) 0 .7px,transparent 1.5px);opacity:.65}
+#bm-root .el-atmospheric-message .el-message-glimmer:before{content:'';position:absolute;top:0;left:13%;right:13%;height:1px;background:linear-gradient(90deg,transparent,var(--el-msg-light),transparent);opacity:.8}
+#bm-root .el-atmospheric-message .el-message-glimmer:after{content:'';position:absolute;bottom:4px;left:6px;width:17px;height:17px;border-radius:50%;border:1px solid var(--el-msg-light);opacity:.13}
+#bm-root .el-atmospheric-message.bm-mine .el-message-glimmer{opacity:.48}
+#bm-root .el-atmospheric-message .bm-meta{color:inherit!important}
+#bm-root .el-atmospheric-message.bm-mine .bm-quote{color:#31283d!important;background:#ffffff25!important}
+#bm-root .el-atmospheric-message:not(.bm-mine) .bm-quote{color:#eee4f5!important}
+#bm-root .el-atmospheric-message.el-new-message .el-message-glimmer{animation:el-msg-glimmer-in .8s ease-out both}
+#bm-root .el-atmospheric-message.el-gift-message{box-shadow:0 0 24px hsla(var(--el-msg-hue),75%,79%,.32)!important}
+#bm-root .el-atmospheric-message.el-gift-message .el-message-glimmer:after{width:27px;height:27px;opacity:.65;box-shadow:0 0 20px var(--el-msg-light)}
+@keyframes el-msg-glimmer-in{0%{opacity:0;transform:scale(.96)}50%{opacity:1}100%{opacity:.65;transform:scale(1)}}
+#bm-root .el-typing-pulse{display:flex;align-items:center;gap:9px;min-height:29px;padding:4px 16px;color:var(--el-shine,#e0c9f6);font-size:11px;flex:none}
+#bm-root .el-typing-orb{width:12px;height:12px;border-radius:50%;background:radial-gradient(circle,#fff7e5,#b6a0d8 40%,#6e7ac6 85%);box-shadow:0 0 13px #c3a5f6;animation:el-typing-breath 1.4s ease-in-out infinite}
+@keyframes el-typing-breath{50%{transform:scale(1.35);box-shadow:0 0 22px #c3a5f6}}
+#bm-root .bm-bubble.el-time-dust{background:radial-gradient(circle at 20% 25%,#fff2c9 0 2px,transparent 3px),radial-gradient(circle at 55% 55%,#cbb4f8 0 2px,transparent 3px),radial-gradient(circle at 85% 30%,#c9f5e9 0 1px,transparent 3px)!important;border-color:transparent!important;min-height:26px;animation:el-dust-away .35s ease-out both}
+@keyframes el-dust-away{from{opacity:1;transform:scale(1)}to{opacity:0;transform:translateY(-8px) scale(1.08);filter:blur(3px)}}
+#staff-moments-interface .el-constellation{border:1px solid #e8ceff24;border-radius:17px;background:linear-gradient(140deg,#ffffff09,#0f142523);padding:9px 12px;margin:0 0 12px;color:#e6d9ec}
+#staff-moments-interface .el-sky-header{display:flex;align-items:center;justify-content:space-between;font-size:11px}
+#staff-moments-interface .el-sky-label{color:var(--el-shine,#e7d0ed);font-weight:600}
+#staff-moments-interface .el-sky-count,#staff-moments-interface .el-sky-status{font-size:10px;color:#e1d6e8}
+#staff-moments-interface .el-sky-stars{position:relative;display:flex;align-items:center;gap:16px;min-height:28px;overflow:hidden;margin:6px 2px}
+#staff-moments-interface .el-sky-stars:before{content:'';position:absolute;inset-inline:0;height:1px;top:50%;background:linear-gradient(90deg,transparent,#dbc6f54d,transparent);pointer-events:none}
+#staff-moments-interface .el-sky-star{position:relative;display:block;width:8px;height:8px;flex:none;border-radius:50%;background:var(--star-color);box-shadow:0 0 11px var(--star-color);animation:el-sky-breath 3.8s ease-in-out infinite;animation-delay:calc(var(--star-index)*-.31s)}
+#staff-moments-interface .el-sky-quiet{font-size:10px;background:var(--el-surface,#242c42);z-index:1;padding:0 5px}
+#staff-moments-interface .el-constellation:not([data-active="0"]) .el-sky-stars{background:radial-gradient(ellipse at 50% 50%,#c8b0f51c,transparent 72%)}
+@keyframes el-sky-breath{50%{transform:scale(1.25);opacity:.7}}
+#staff-moments-interface .el-signature-mark{display:grid;place-items:center;font-size:12px;color:var(--el-person,#e8c9eb);line-height:16px;height:16px;position:absolute;top:0;left:4px;filter:drop-shadow(0 0 4px var(--el-person,#e8c9eb));font-style:normal;pointer-events:none}
+#staff-moments-interface .el-presence-person{position:relative}
+#staff-moments-interface .el-welcome[data-signature="moon"] .el-celestial-globe{background:radial-gradient(circle at 30% 25%,#fcf9ff,#a4b6e9 60%,#425779)}
+#staff-moments-interface .el-welcome[data-signature="rose"] .el-celestial-globe{background:radial-gradient(circle at 30% 25%,#ffe3ec,#e49cb7 60%,#975d81)}
+#staff-moments-interface .el-welcome[data-signature="butterfly"] .el-celestial-ring{transform:rotate(-42deg) scaleY(.9)}
+#staff-moments-interface .el-welcome[data-signature="diamond"] .el-celestial-globe{border-radius:22%;transform:rotate(45deg);background:linear-gradient(145deg,#faf4ff,#98a9e4,#514b91)}
+#staff-moments-interface .el-welcome[data-signature="aurora"] .el-celestial-globe{background:linear-gradient(150deg,#e6fff1,#78cdb4,#8f84d5)}
+html.ed-reduced .el-typing-orb,html.ed-reduced .el-sky-star,html.ed-reduced .el-message-glimmer,html.ed-reduced .el-time-dust{animation:none!important}
+@media(prefers-reduced-motion:reduce){#bm-root .el-typing-orb,#staff-moments-interface .el-sky-star,#bm-root .el-message-glimmer,#bm-root .el-time-dust{animation:none!important}}
