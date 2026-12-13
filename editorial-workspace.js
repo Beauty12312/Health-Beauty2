@@ -22,14 +22,15 @@ function clearLocalSession(){
 }
 function lock(reason='idle'){
  if(locked||!active())return;
- locked=true;clearTimers();showMagazine();clearLocalSession();
+ locked=true;clearTimers();showMagazine();
+ try{if(typeof clearStaffRememberedName==='function')clearStaffRememberedName();}catch{}
  try{clearTimeout(inactivityTimer);}catch{}
  try{if(typeof presenceChannel!=='undefined'&&presenceChannel)presenceChannel.unsubscribe();}catch{}
  try{sessionStorage.setItem('editorial-reload-required','1');}catch{}
  const finish=()=>{clearLocalSession();if(!document.hidden)location.replace(location.href.split('#')[0]);};
  let done=false;const once=()=>{if(done)return;done=true;finish();};
  try{Promise.resolve(window.signOutCoworkerMail?.()).catch(()=>{}).finally(once);}catch{once();}
- setTimeout(once,1000);
+ setTimeout(once,1800);
 }
 function schedule(){
  clearTimers();if(locked||!active())return;
@@ -44,14 +45,14 @@ function activity(e){if(locked||!active()||document.hidden||e?.isTrusted===false
 window.executeSmartExit=function(){lock('legacy');};
 window.resetInactivityTimer=function(){/* network/media heartbeats never extend actual user inactivity */};
 window.startInactivityTimer=function(){lastActivity=Date.now();schedule();};
-for(const event of ['pointerdown','pointermove','keydown','touchstart','touchmove','wheel','scroll','input'])document.addEventListener(event,activity,{passive:true,capture:true});
+for(const event of ['pointerdown','pointermove','keydown','touchstart','touchmove','wheel','input'])document.addEventListener(event,activity,{passive:true,capture:true});
 document.addEventListener('visibilitychange',()=>{
  if(document.hidden){settings=read();if(active()&&settings.background)lock('background');}
- else if(locked){location.replace(location.href.split('#')[0]);}
+ else if(locked){clearLocalSession();location.replace(location.href.split('#')[0]);}
  else schedule();
 });
 window.addEventListener('pagehide',()=>{if(active()){settings=read();if(settings.background){lock('pagehide');}}});
-window.addEventListener('pageshow',e=>{if(e.persisted&&(locked||active()))lock('restore');});
+window.addEventListener('pageshow',e=>{if(e.persisted){if(locked){clearLocalSession();location.replace(location.href.split('#')[0]);}else if(active())lock('restore');}});
 window.addEventListener('popstate',()=>{if(active())lock('history');});
 try{sessionStorage.removeItem('editorial-reload-required');}catch{}
 const css=document.createElement('style');css.textContent=`
