@@ -2,8 +2,8 @@
 (function(){
 'use strict';
 const $=id=>document.getElementById(id);
-const defaults={idle:30,background:true,quiet:false,theme:'twilight'};
-let settings={...defaults},locked=false,lastActivity=Date.now(),idleTimer,warningTimer;
+const defaults={idle:30,background:true,quiet:false,theme:'twilight',arrival:true};
+let settings={...defaults},locked=false,lastActivity=Date.now(),idleTimer,warningTimer,previousPeople=null,lastToastAt=0;
 function accountKey(){return 'editorial-preferences:'+String(typeof username==='undefined'?'':username);}
 function read(){try{return {...defaults,...JSON.parse(localStorage.getItem(accountKey())||'{}')};}catch{return {...defaults};}}
 function store(){try{localStorage.setItem(accountKey(),JSON.stringify(settings));}catch{}}
@@ -84,7 +84,7 @@ html.ed-reduced #staff-moments-interface *,html.ed-reduced #bm-root *,html.ed-re
 function applyTheme(){const palettes={twilight:['#382c3c','#18332f'],dawn:['#634d38','#303c42'],emerald:['#193d35','#284443'],midnight:['#242c49','#142332']};const p=palettes[settings.theme]||palettes.twilight;for(const el of document.querySelectorAll('#staff-moments-interface,#bm-root,.bm-call')){el.style.setProperty('--ed-ambient',p[0]);el.style.setProperty('--ed-secondary',p[1]);}document.documentElement.classList.toggle('ed-reduced',settings.quiet);}
 function openPreferences(){
  if(locked||!active())return;settings=read();$('editorial-preferences')?.remove();
- const p=document.createElement('section');p.id='editorial-preferences';p.innerHTML='<header><button data-action="close" aria-label="رجوع">‹</button><b>الإعدادات</b></header><main><h3>حماية الشاشة</h3><label><span>القفل عند عدم الاستخدام<small>العودة إلى المجلة عند انتهاء المدة</small></span><select data-key="idle"><option value="10">10 ثوانٍ</option><option value="30">30 ثانية</option><option value="60">دقيقة</option><option value="120">دقيقتان</option><option value="300">5 دقائق</option><option value="0">إيقاف</option></select></label><label><span>الحماية عند مغادرة الصفحة<small>تنهي الجلسة والمكالمات عند الانتقال إلى تطبيق آخر</small></span><input type="checkbox" data-key="background"></label><button class="ed-row" data-action="lock" style="width:100%">العودة للمجلة وقفل الجلسة</button><h3>المظهر</h3><label><span>الأجواء</span><select data-key="theme"><option value="twilight">الشفق</option><option value="dawn">الفجر</option><option value="emerald">الزمرد</option><option value="midnight">منتصف الليل</option></select></label><label><span>تقليل الحركة</span><input type="checkbox" data-key="quiet"></label><h3>الحساب</h3><button class="ed-row" data-action="profile" style="width:100%">الملف الشخصي والحالة</button><div id="ed-admin-slot"></div></main>';
+ const p=document.createElement('section');p.id='editorial-preferences';p.innerHTML='<header><button data-action="close" aria-label="رجوع">‹</button><b>الإعدادات</b></header><main><h3>حماية الشاشة</h3><label><span>القفل عند عدم الاستخدام<small>العودة إلى المجلة عند انتهاء المدة</small></span><select data-key="idle"><option value="10">10 ثوانٍ</option><option value="30">30 ثانية</option><option value="60">دقيقة</option><option value="120">دقيقتان</option><option value="300">5 دقائق</option><option value="0">إيقاف</option></select></label><label><span>الحماية عند مغادرة الصفحة<small>تنهي الجلسة والمكالمات عند الانتقال إلى تطبيق آخر</small></span><input type="checkbox" data-key="background"></label><button class="ed-row" data-action="lock" style="width:100%">العودة للمجلة وقفل الجلسة</button><h3>المظهر</h3><label><span>الأجواء</span><select data-key="theme"><option value="twilight">الشفق</option><option value="dawn">الفجر</option><option value="emerald">الزمرد</option><option value="midnight">منتصف الليل</option></select></label><label><span>تقليل الحركة</span><input type="checkbox" data-key="quiet"></label><label><span>تنبيه حضور الزملاء</span><input type="checkbox" data-key="arrival"></label><h3>الحساب</h3><button class="ed-row" data-action="profile" style="width:100%">الملف الشخصي والحالة</button><div id="ed-admin-slot"></div></main>';
  document.body.append(p);
  for(const el of p.querySelectorAll('[data-key]')){const k=el.dataset.key;if(el.type==='checkbox')el.checked=!!settings[k];else el.value=String(settings[k]);}
  p.addEventListener('change',e=>{const k=e.target.dataset.key;if(!k)return;settings[k]=e.target.type==='checkbox'?e.target.checked:k==='idle'?Number(e.target.value):e.target.value;store();applyTheme();activity();});
@@ -92,8 +92,23 @@ function openPreferences(){
  Promise.resolve(window.isVerifiedBeautyAdmin?.()).then(ok=>{if(!ok||!p.isConnected||locked)return;const b=document.createElement('button');b.className='ed-row';b.style.width='100%';b.dataset.action='admin';b.textContent='إدارة مساحة العمل';p.querySelector('#ed-admin-slot')?.append(b);}).catch(()=>{});
 }
 window.openEditorialPreferences=openPreferences;
+const originalAdminSettings=window.checkSettingsAccess;
+window.checkSettingsAccess=async function(){
+ if(locked||!active())return;
+ try{if(!await window.isVerifiedBeautyAdmin?.()){openPreferences();return;}
+ if(typeof originalAdminSettings==='function')originalAdminSettings.apply(this,arguments);
+ }catch{openPreferences();}
+};
+function arrival(){
+ const bar=$('staff-online-bubbles');if(!bar||locked||!active()||document.hidden)return;
+ const people=new Map();for(const node of bar.children){const img=node.querySelector('img')||(node.tagName==='IMG'?node:null);const name=(node.getAttribute('title')||img?.getAttribute('title')||img?.getAttribute('alt')||'').trim();if(name&&name!==String(typeof username==='undefined'?'':username))people.set(name,img);}
+ if(previousPeople&&!settings.quiet&&settings.arrival!==false&&Date.now()-lastToastAt>4000){const fresh=[...people.keys()].filter(n=>!previousPeople.has(n));if(fresh.length){lastToastAt=Date.now();const t=document.createElement('div');t.className='ed-presence-toast';t.setAttribute('role','status');const ring=document.createElement('span');ring.textContent=fresh[0].slice(0,1);const txt=document.createElement('span');txt.textContent=fresh[0]+' متصل الآن';t.append(ring,txt);document.body.append(t);setTimeout(()=>t.remove(),2800);}}
+ previousPeople=people;
+}
+const bar=$('staff-online-bubbles');if(bar)new MutationObserver(arrival).observe(bar,{childList:true});
+const arrivalCss=document.createElement('style');arrivalCss.textContent='.ed-presence-toast{position:fixed;top:calc(10px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(86vw,340px);padding:11px 15px;display:flex;align-items:center;gap:10px;direction:rtl;background:#272632f5;border:1px solid #d9bd9166;border-radius:15px;color:#e9d5b5;z-index:20005;pointer-events:none;box-shadow:0 6px 24px #0006}.ed-presence-toast span:first-child{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;border:1px solid #dfc39a;box-shadow:0 0 13px #d9bd9155}.ed-screen-locked .ed-presence-toast{display:none!important}';document.head.append(arrivalCss);
 const originalAccount=window.openStaffAccountMenu;
 window.openStaffAccountMenu=function(){if(typeof originalAccount!=='function')return;originalAccount.apply(this,arguments);const panel=$('staff-account-panel');if(!panel)return;const buttons=[...panel.querySelectorAll('button')];const b=buttons.find(x=>x.textContent.trim()==='الإعدادات');if(b)b.onclick=()=>{panel.remove();openPreferences();};const returnBtn=buttons.find(x=>x.textContent.trim()==='العودة للمجلة');if(returnBtn)returnBtn.onclick=()=>lock('manual');};
 let wasActive=false;
-setInterval(()=>{const nowActive=active();if(nowActive&&!wasActive&&!locked){settings=read();lastActivity=Date.now();applyTheme();schedule();}if(!nowActive&&wasActive)clearTimers();wasActive=nowActive;},500);
+setInterval(()=>{const nowActive=active();if(nowActive&&!wasActive&&!locked){settings=read();lastActivity=Date.now();applyTheme();schedule();arrival();}if(nowActive&&!locked&&$('bm-root')?.style.display==='flex')applyTheme();if(!nowActive&&wasActive)clearTimers();wasActive=nowActive;},500);
 })();
