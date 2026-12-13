@@ -48,7 +48,7 @@ function welcomeEntrance(name){
  identity.append(orb,node('small','el-entrance-label','É C L A T'),node('div','el-entrance-greeting',(moods[phase()]||moods.midnight).greeting),node('strong','el-entrance-name',name),node('span','el-entrance-caption','أهلاً بك في مساحة عملك'));
  scene.append(sky,rings,identity,node('div','el-entrance-horizon'));
  staff.append(scene);
- const remove=()=>scene.remove();setTimeout(()=>scene.classList.add('el-entrance-depart'),2050);setTimeout(remove,2700);
+ const remove=()=>scene.remove();setTimeout(()=>scene.classList.add('el-entrance-depart'),3400);setTimeout(remove,4000);
  scene.addEventListener('click',remove,{once:true});
 }
 const signatureGlyphs={pearl:'◉',moon:'☾',rose:'❋',butterfly:'🦋',diamond:'◇',aurora:'✧'};
