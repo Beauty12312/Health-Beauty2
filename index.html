@@ -4560,17 +4560,37 @@ async function showPrivateGroupChat() {
 }
 
 
+const editorialNotificationClearedMemory=new Map();
+function editorialNotificationClearKey(name){return 'eclat:notifications:cleared:'+encodeURIComponent(String(name||''));}
+function editorialNotificationClearedAt(name){
+ let value=editorialNotificationClearedMemory.get(name)||'';
+ try{const saved=localStorage.getItem(editorialNotificationClearKey(name))||'';if(saved>value)value=saved;}catch{}
+ return value;
+}
+function editorialNotificationIsCleared(time,cutoff){
+ if(!cutoff)return false;
+ const t=Date.parse(time),c=Date.parse(cutoff);
+ return Number.isFinite(c)&&(!Number.isFinite(t)||t<=c);
+}
+function editorialClearNotifications(name,items){
+ let cutoff=Date.now();
+ for(const item of items){const t=Date.parse(item.created_at||item.time||'');if(Number.isFinite(t)&&t>cutoff)cutoff=t;}
+ const value=new Date(cutoff).toISOString();
+ editorialNotificationClearedMemory.set(name,value);
+ try{localStorage.setItem(editorialNotificationClearKey(name),value);return true;}catch{return false;}
+}
 async function refreshStaffCommentNotifications() {
     if(!supabaseClient || !username)return null;
-    const serial=++staffNotifyFetchSerial;
+    const activeName=username,serial=++staffNotifyFetchSerial;
     const {data,error}=await supabaseClient.from('staff_moments').select('id,username,comments');
-    if(error || serial!==staffNotifyFetchSerial)return null;
+    if(error || serial!==staffNotifyFetchSerial || username!==activeName)return null;
     const since=window.myLastSeenNotifTime || '2000-01-01T00:00:00Z';
-    const result=[];
+    const result=[],clearedAt=editorialNotificationClearedAt(activeName);
     for(const m of data||[]) {
         for(const [index,c] of (Array.isArray(m.comments)?m.comments:[]).entries()){
             if(c.user===username || (m.username!==username && c.reply_to?.user!==username))continue;
             const time=c.created_at||c.time||'';
+            if(editorialNotificationIsCleared(time,clearedAt))continue;
             result.push({...c,created_at:time,momentId:m.id,index,isActuallyNew:time>since});
         }
     }
@@ -4654,7 +4674,25 @@ function showNotificationDropdown(comments) {
         item.append(avatar,body);if(c.isActuallyNew)item.append(n('span','el-notif-new','جديد'));track.append(item);
         item.onclick=()=>{dropdown.remove();const target=document.getElementById('comment-'+c.momentId+'-'+c.index);if(target){target.scrollIntoView({behavior:'smooth',block:'center'});target.classList.add('new-comment-highlight');setTimeout(()=>target.classList.remove('new-comment-highlight'),2000);}else goToMoment(c.momentId);};
     }
-    dropdown.append(list);const footer=n('footer','el-notif-footer'),done=n('button','staff-notif-close','تم');done.type='button';done.onclick=()=>dropdown.remove();footer.append(done);dropdown.append(footer);
+    dropdown.append(list);
+    const footer=n('footer','el-notif-footer'),done=n('button','staff-notif-close','تم'),clear=n('button','el-notif-clear');
+    done.type='button';done.onclick=()=>dropdown.remove();
+    clear.type='button';clear.disabled=!comments.length;clear.setAttribute('aria-label','مسح جميع الإشعارات');
+    clear.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6m4-6v6"/></svg><span>مسح الكل</span>';
+    clear.onclick=()=>{
+      if(!username||!dropdown.isConnected)return;
+      if(!confirm('مسح جميع الإشعارات على هذا الجهاز؟ لن تُحذف التعليقات أو المنشورات.'))return;
+      const persisted=editorialClearNotifications(username,comments);
+      ++staffNotifyFetchSerial;
+      unreadNotifications=0;updateBadgesUI();
+      document.getElementById('bell-btn-main')?.classList.remove('pulse-active');
+      showNotificationDropdown([]);
+      const panel=document.getElementById('notif-dropdown');
+      const status=panel?.querySelector('.el-notif-status');
+      if(status)status.textContent=persisted?'تم مسح الإشعارات من هذا الجهاز.':'تم المسح لهذه الجلسة فقط؛ التخزين المحلي غير متاح.';
+    };
+    const status=n('div','el-notif-status','');status.setAttribute('role','status');
+    footer.append(clear,done,status);dropdown.append(footer);
     dropdown.addEventListener('keydown',e=>{if(e.key==='Escape')dropdown.remove();});document.body.append(dropdown);
 }
 
@@ -6074,7 +6112,7 @@ setInterval(()=>{const nowActive=active();if(nowActive&&!wasActive&&!locked){set
 })();
 
 </script>
-<style id="eclat-studio-v7">
+<style id="eclat-studio-v8">
 
 /* Editorial visual layer: only authenticated workspace surfaces. */
 html body #staff-moments-interface,html body #bm-root{--el-gold:#f4c995;--el-line:#d7b58b40;color:#fff0dc!important;isolation:isolate;overflow:hidden!important;background:radial-gradient(ellipse at 0 8%,#6d3c6066,transparent 44%),radial-gradient(ellipse at 100% 60%,#265b5655,transparent 50%),radial-gradient(ellipse at 70% 0,var(--ed-ambient,#382c3c),transparent 50%),#10121b!important}
@@ -6343,6 +6381,14 @@ html body #staff-moments-interface #visitors-sidebar{background:radial-gradient(
 #editorial-preferences select{background:#202a3b!important;color:#f2e1ee!important;border-color:#e6cae355!important}
 #staff-moments-interface #create-post-modal .modal-box,#staff-moments-interface #edit-post-modal .modal-box{background:linear-gradient(145deg,var(--el-surface,#302c41),var(--el-surface2,#1d2b3a))!important;border:1px solid #ffffff35!important;border-radius:25px!important}
 #staff-moments-interface textarea::placeholder{color:#ddcfe1!important}
+
+/* Personal notification clearing; silent and consistent with the activity panel. */
+#notif-dropdown .el-notif-footer{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+#notif-dropdown .el-notif-footer .el-notif-clear{display:flex;align-items:center;justify-content:center;gap:7px;background:linear-gradient(145deg,#9d607b22,#e4bdd910)!important;color:#f0ccda!important;border:1px solid #e3afc747!important}
+#notif-dropdown .el-notif-clear svg{height:17px;width:17px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+#notif-dropdown .el-notif-clear:disabled{opacity:.4;cursor:default}
+#notif-dropdown .el-notif-status{grid-column:1/-1;color:#e0cfe5;font-size:11px;line-height:1.5;text-align:center;min-height:0}
+#notif-dropdown .el-notif-status:empty{display:none}
 
 </style>
 <script id="eclat-studio-v5-runtime">
