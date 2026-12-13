@@ -112,7 +112,7 @@ window.checkSettingsAccess=async function(){
 };
 function arrival(){
  const bar=$('staff-online-bubbles');if(!bar||locked||!active()||document.hidden)return;
- const people=new Map();for(const node of bar.children){const img=node.querySelector('img')||(node.tagName==='IMG'?node:null);const name=(node.getAttribute('title')||img?.getAttribute('title')||img?.getAttribute('alt')||'').trim();if(name&&name!==String(typeof username==='undefined'?'':username))people.set(name,img);}
+ const people=new Map();for(const node of bar.children){const img=node.querySelector('img')||(node.tagName==='IMG'?node:null);const name=(node.querySelector('span')?.textContent||node.getAttribute('title')||img?.getAttribute('title')||img?.getAttribute('alt')||'').trim();if(name&&name!=='أنت'&&name!==String(typeof username==='undefined'?'':username))people.set(name,img);}
  if(previousPeople&&!settings.quiet&&settings.arrival!==false&&Date.now()-lastToastAt>4000){const fresh=[...people.keys()].filter(n=>!previousPeople.has(n));if(fresh.length){lastToastAt=Date.now();const t=document.createElement('div');t.className='ed-presence-toast';t.setAttribute('role','status');const ring=document.createElement('span');ring.textContent=fresh[0].slice(0,1);const txt=document.createElement('span');txt.textContent=fresh[0]+' متصل الآن';t.append(ring,txt);document.body.append(t);setTimeout(()=>t.remove(),2800);}}
  previousPeople=people;
 }
@@ -121,5 +121,5 @@ const arrivalCss=document.createElement('style');arrivalCss.textContent='.ed-pre
 const originalAccount=window.openStaffAccountMenu;
 window.openStaffAccountMenu=function(){if(typeof originalAccount!=='function')return;originalAccount.apply(this,arguments);const panel=$('staff-account-panel');if(!panel)return;const buttons=[...panel.querySelectorAll('button')];const b=buttons.find(x=>x.textContent.trim()==='الإعدادات');if(b)b.onclick=()=>{panel.remove();openPreferences();};const returnBtn=buttons.find(x=>x.textContent.trim()==='العودة للمجلة');if(returnBtn)returnBtn.onclick=()=>lock('manual');};
 let wasActive=false;
-setInterval(()=>{const nowActive=active();if(nowActive&&!wasActive&&!locked){settings=read();lastActivity=Date.now();applyTheme();schedule();arrival();}if(nowActive&&!locked)applyTheme();if(!nowActive&&wasActive)clearTimers();wasActive=nowActive;},500);
+setInterval(()=>{const nowActive=active();if(nowActive&&!wasActive&&!locked){settings=read();lastActivity=Date.now();applyTheme();schedule();arrival();}if(nowActive&&!locked)applyTheme();if(!nowActive&&wasActive){clearTimers();previousPeople=null;}wasActive=nowActive;},500);
 })();
