@@ -328,3 +328,27 @@ html.ed-reduced .el-typing-orb,html.ed-reduced .el-sky-star,html.ed-reduced .el-
 @keyframes el-gift-rise{from{opacity:0;transform:translateY(8px) scale(.7)}to{opacity:1;transform:none}}
 html.ed-reduced #bm-root .el-gift-spark{animation:none!important}
 @media(prefers-reduced-motion:reduce){#bm-root .el-gift-spark{animation:none!important}}
+
+/* Administration in the last expandable settings section. */
+#editorial-preferences #ed-admin-slot:empty{display:none}
+#editorial-preferences .ed-admin-details{margin:24px 0 16px;border:1px solid #e4ca9870;border-radius:22px;background:linear-gradient(145deg,#cfa96e16,#ffffff06);overflow:hidden}
+#editorial-preferences .ed-admin-details summary{display:flex;align-items:center;gap:12px;padding:16px;cursor:pointer;list-style:none;color:#ffe1b0}
+#editorial-preferences .ed-admin-details summary::-webkit-details-marker{display:none}
+#editorial-preferences .ed-admin-details summary:after{content:'⌄';margin-inline-start:auto;color:#e8c998;font-size:22px}
+#editorial-preferences .ed-admin-details[open] summary:after{transform:rotate(180deg)}
+#editorial-preferences .ed-admin-shield{display:grid;place-items:center;width:42px;height:42px;border-radius:15px;background:#ebc7991c;border:1px solid #e6c38b55;font-size:23px;box-shadow:0 0 15px #e6c38b14}
+#editorial-preferences .ed-admin-details summary b{display:block;font-size:15px}
+#editorial-preferences .ed-admin-details summary small{display:block;font-size:11px;margin-top:5px;color:#d4c7bb}
+html body #editorial-preferences #settings-modal.ed-admin-inline{position:static!important;inset:auto!important;width:100%!important;height:auto!important;max-height:none!important;overflow:visible!important;z-index:auto!important;padding:0!important;background:transparent!important;backdrop-filter:none!important;box-sizing:border-box}
+html body #editorial-preferences #settings-modal.ed-admin-inline .modal-box{position:static!important;width:100%!important;max-width:none!important;height:auto!important;max-height:none!important;overflow:visible!important;margin:0!important;padding:12px!important;border:0!important;border-top:1px solid #e6c38b30!important;border-radius:0!important;box-shadow:none!important;background:transparent!important;box-sizing:border-box;text-align:start!important}
+#editorial-preferences #settings-modal.ed-admin-inline .modal-box>h3{display:none}
+#editorial-preferences #settings-modal.ed-admin-inline .decoy-input{display:block;width:100%!important;box-sizing:border-box;background:#172031!important;color:#f6eadf!important;border:1px solid #e2c39a35!important;border-radius:12px!important;margin:8px 0 14px!important;padding:11px!important}
+#editorial-preferences #settings-modal.ed-admin-inline .timer-control-group{margin:12px 0!important;padding:12px!important;border:1px solid #ffffff20!important;border-radius:15px!important;background:#ffffff08!important}
+#editorial-preferences #settings-modal.ed-admin-inline .btn-login{margin:8px 0!important;border-radius:13px!important;min-height:42px;width:100%}
+#editorial-preferences .ed-admin-heading{font-size:13px;color:#f4d5a5;margin:20px 0 9px}
+#editorial-preferences .ed-admin-name-list{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+#editorial-preferences .ed-admin-name-chip{border-radius:10px;padding:6px 12px;background:#c9b48a19;border:1px solid #c9b48a48;color:#f4d8aa;font-size:12px;overflow-wrap:anywhere}
+#editorial-preferences .ed-admin-explainer{display:block;color:#d8c9cb;font-size:11px;line-height:1.8;margin:7px 0}
+#editorial-preferences #ed-admin-registered{max-height:170px;overflow:auto;display:flex;flex-wrap:wrap;gap:6px}
+#editorial-preferences #settings-modal.ed-admin-inline #staff-restricted-admin[hidden]{display:none!important}
+html body #visitor-log-modal{z-index:300020!important}
