@@ -99,3 +99,27 @@ html body #bm-root .el-mail-welcome{min-height:173px!important}
 html.ed-reduced .el-celestial-globe,html.ed-reduced .el-celestial-spark{animation:none!important}
 @media(prefers-reduced-motion:reduce){.el-celestial-globe,.el-celestial-spark{animation:none!important}}
 @media(max-width:380px){.el-celestial-globe{width:90px;height:90px;left:3%}.el-celestial-ring{width:130px;height:110px}.el-celestial-ring.el-ring-two{width:120px;height:120px}.el-hero-content{max-width:78%}}
+
+/* The entrance lives inside the staff surface, never above the public magazine. */
+#staff-moments-interface .el-entrance{position:absolute;inset:0;z-index:1400;display:grid;place-items:center;overflow:hidden;isolation:isolate;background:radial-gradient(ellipse at 50% 42%,#4f385d,#131a30 58%,#0b101d 88%);cursor:pointer;animation:el-scene-in .28s ease both}
+#staff-moments-interface .el-entrance[data-mood="dawn"]{background:radial-gradient(ellipse at 50% 45%,#966b62,#413c54 55%,#1b2338)}
+#staff-moments-interface .el-entrance[data-mood="emerald"]{background:radial-gradient(ellipse at 50% 45%,#437f70,#243d4b 55%,#13212c)}
+#staff-moments-interface .el-entrance[data-mood="twilight"]{background:radial-gradient(ellipse at 50% 45%,#765070,#362a49 55%,#171728)}
+#staff-moments-interface .el-entrance[data-mood="midnight"]{background:radial-gradient(ellipse at 50% 45%,#35446d,#18253f 55%,#0b1020)}
+#staff-moments-interface .el-entrance-sky{position:absolute;inset:0;pointer-events:none;z-index:1}
+#staff-moments-interface .el-entrance-star{position:absolute;top:44%;left:50%;height:var(--size);width:var(--size);border-radius:50%;background:#fff6e7;box-shadow:0 0 12px 2px var(--el-person);animation:el-star-form 1.5s var(--delay) cubic-bezier(.2,.65,.25,1) both}
+#staff-moments-interface .el-entrance-rings{position:absolute;top:44%;left:50%;width:0;height:0;z-index:1;pointer-events:none}
+#staff-moments-interface .el-entrance-ring{position:absolute;left:-118px;top:-118px;width:236px;height:236px;border:1px solid color-mix(in srgb,var(--el-person) 70%,transparent);border-radius:50%;box-shadow:0 0 18px #fce8c522;animation:el-ring-form 1.65s cubic-bezier(.16,.8,.3,1) both;animation-delay:calc(var(--ring)*.09s)}
+#staff-moments-interface .el-entrance-identity{position:absolute;top:44%;left:50%;width:min(85%,480px);transform:translate(-50%,-54px);display:flex;flex-direction:column;align-items:center;text-align:center;z-index:2;color:#fff0e1}
+#staff-moments-interface .el-entrance-emblem{position:relative;width:108px;height:108px;display:grid;place-items:center;overflow:hidden;border:1px solid var(--el-person);border-radius:50%;background:radial-gradient(circle at 30% 20%,#ffffff28,#26354d);box-shadow:0 0 0 8px #ffffff08,0 0 50px color-mix(in srgb,var(--el-person) 50%,transparent),inset 0 0 25px #fff4d91a;animation:el-emblem-in .95s .16s cubic-bezier(.2,.8,.25,1) both}
+#staff-moments-interface .el-entrance-emblem span{font:47px Georgia,serif;text-shadow:0 0 18px var(--el-person)}
+#staff-moments-interface .el-entrance-emblem img{position:absolute;inset:4px;width:calc(100% - 8px);height:calc(100% - 8px);border-radius:50%;object-fit:cover}
+#staff-moments-interface .el-entrance-label{margin-top:18px;letter-spacing:7px;font:12px Georgia,serif;color:var(--el-person);animation:el-text-in .55s .42s both}
+#staff-moments-interface .el-entrance-greeting{font-size:16px;margin-top:14px;color:#e4d8e7;animation:el-text-in .55s .56s both}
+#staff-moments-interface .el-entrance-name{font-size:clamp(27px,7vw,42px);line-height:1.4;font-weight:500;text-shadow:0 0 24px #fff6dd50;overflow-wrap:anywhere;max-width:100%;animation:el-text-in .6s .7s both}
+#staff-moments-interface .el-entrance-caption{font-size:12px;margin-top:9px;letter-spacing:.6px;color:#d2c3dc;animation:el-text-in .55s .9s both}
+#staff-moments-interface .el-entrance-horizon{position:absolute;bottom:-36%;left:-45%;width:190%;height:60%;border-radius:50%;border:1px solid #ffffff28;background:linear-gradient(180deg,#b6a6df22,transparent);box-shadow:0 -10px 90px #d8c2f022}
+#staff-moments-interface .el-entrance.el-entrance-depart{animation:el-scene-out .6s ease both;pointer-events:none}
+@keyframes el-scene-in{from{opacity:0}to{opacity:1}}@keyframes el-scene-out{to{opacity:0;filter:blur(8px)}}@keyframes el-star-form{from{transform:translate(calc(var(--x)*3.6),calc(var(--y)*3.6));opacity:0}40%{opacity:1}to{transform:translate(var(--x),var(--y));opacity:.65}}@keyframes el-ring-form{from{transform:rotate(calc(var(--ring)*45deg)) scale(1.8,.2);opacity:0}to{transform:rotate(calc(var(--ring)*45deg)) scale(1,.53);opacity:.7}}@keyframes el-emblem-in{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:scale(1)}}@keyframes el-text-in{from{opacity:0;transform:translateY(12px);filter:blur(5px)}to{opacity:1;transform:translateY(0);filter:blur(0)}}
+html.ed-reduced #staff-moments-interface .el-entrance,html.ed-screen-locked #staff-moments-interface .el-entrance{display:none!important}
+@media(prefers-reduced-motion:reduce){#staff-moments-interface .el-entrance{display:none!important}}
