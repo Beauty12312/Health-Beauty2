@@ -5748,7 +5748,7 @@ setInterval(function() {
 <button type="button" id="staff-colleagues-button" onclick="toggleVisitorsSidebar()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="7" r="3"/><path d="M3 21v-3a7 7 0 0 1 14 0v3M17 4a3 3 0 0 1 0 6M21 21v-3a6 6 0 0 0-3-5"/></svg><span>الزملاء</span></button>
 <button type="button" id="msg-btn-main" title="بريد زملاء العمل" onclick="openCoworkerMail()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11a9 9 0 0 1-9 9 10 10 0 0 1-4-.9L3 21l1.5-5A9 9 0 1 1 21 11Z"/></svg><span>الرسائل</span><span class="neon-badge" id="msg-badge" style="display:none">0</span></button>
 <button type="button" id="bell-btn-main" title="التنبيهات" aria-label="التنبيهات" onclick="handleNotificationClick()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/><path d="M20 2v4m-2-2h4"/></svg><span>التنبيهات</span><span class="neon-badge" id="notify-badge" style="display:none">0</span></button>
-<button type="button" onclick="openStaffAccountMenu()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4 22v-3a8 8 0 0 1 16 0v3"/></svg><span>حسابي</span></button>
+<button type="button" onclick="window.openEditorialPreferences?.()" aria-label="الإعدادات"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="7"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M19 5l-2 2M7 17l-2 2"/></svg><span>الإعدادات</span></button>
 </nav>
 <div style="flex: 1; overflow-y: auto; width: 100%; max-width: 600px; margin: 0 auto; background: #121212;" id="moments-scroll-container">
         
@@ -5916,8 +5916,8 @@ function openStaffAccountMenu(){
  function refresh(){const count=document.getElementById('staff-online-count');if(count)count.textContent='● '+bubbles.children.length+' متصلين';}
  new MutationObserver(refresh).observe(bubbles,{childList:true});refresh();})();
 </script>
-<script src="./coworker-mail.js?v=30"></script>
-<script id="editorial-workspace-v4">
+<script src="./coworker-mail.js?v=31"></script>
+<script id="editorial-workspace-v5">
 /* Workspace privacy and appearance. No changes to magazine content or entry gate. */
 (function(){
 'use strict';
@@ -6032,7 +6032,7 @@ window.checkSettingsAccess=async function(){
 };
 function arrival(){
  const bar=$('staff-online-bubbles');if(!bar||locked||!active()||document.hidden)return;
- const people=new Map();for(const node of bar.children){const img=node.querySelector('img')||(node.tagName==='IMG'?node:null);const name=(node.getAttribute('title')||img?.getAttribute('title')||img?.getAttribute('alt')||'').trim();if(name&&name!==String(typeof username==='undefined'?'':username))people.set(name,img);}
+ const people=new Map();for(const node of bar.children){const img=node.querySelector('img')||(node.tagName==='IMG'?node:null);const name=(node.querySelector('span')?.textContent||node.getAttribute('title')||img?.getAttribute('title')||img?.getAttribute('alt')||'').trim();if(name&&name!=='أنت'&&name!==String(typeof username==='undefined'?'':username))people.set(name,img);}
  if(previousPeople&&!settings.quiet&&settings.arrival!==false&&Date.now()-lastToastAt>4000){const fresh=[...people.keys()].filter(n=>!previousPeople.has(n));if(fresh.length){lastToastAt=Date.now();const t=document.createElement('div');t.className='ed-presence-toast';t.setAttribute('role','status');const ring=document.createElement('span');ring.textContent=fresh[0].slice(0,1);const txt=document.createElement('span');txt.textContent=fresh[0]+' متصل الآن';t.append(ring,txt);document.body.append(t);setTimeout(()=>t.remove(),2800);}}
  previousPeople=people;
 }
@@ -6041,11 +6041,11 @@ const arrivalCss=document.createElement('style');arrivalCss.textContent='.ed-pre
 const originalAccount=window.openStaffAccountMenu;
 window.openStaffAccountMenu=function(){if(typeof originalAccount!=='function')return;originalAccount.apply(this,arguments);const panel=$('staff-account-panel');if(!panel)return;const buttons=[...panel.querySelectorAll('button')];const b=buttons.find(x=>x.textContent.trim()==='الإعدادات');if(b)b.onclick=()=>{panel.remove();openPreferences();};const returnBtn=buttons.find(x=>x.textContent.trim()==='العودة للمجلة');if(returnBtn)returnBtn.onclick=()=>lock('manual');};
 let wasActive=false;
-setInterval(()=>{const nowActive=active();if(nowActive&&!wasActive&&!locked){settings=read();lastActivity=Date.now();applyTheme();schedule();arrival();}if(nowActive&&!locked)applyTheme();if(!nowActive&&wasActive)clearTimers();wasActive=nowActive;},500);
+setInterval(()=>{const nowActive=active();if(nowActive&&!wasActive&&!locked){settings=read();lastActivity=Date.now();applyTheme();schedule();arrival();}if(nowActive&&!locked)applyTheme();if(!nowActive&&wasActive){clearTimers();previousPeople=null;}wasActive=nowActive;},500);
 })();
 
 </script>
-<style id="eclat-studio-v4">
+<style id="eclat-studio-v5">
 
 /* Editorial visual layer: only authenticated workspace surfaces. */
 html body #staff-moments-interface,html body #bm-root{--el-gold:#f4c995;--el-line:#d7b58b40;color:#fff0dc!important;isolation:isolate;overflow:hidden!important;background:radial-gradient(ellipse at 0 8%,#6d3c6066,transparent 44%),radial-gradient(ellipse at 100% 60%,#265b5655,transparent 50%),radial-gradient(ellipse at 70% 0,var(--ed-ambient,#382c3c),transparent 50%),#10121b!important}
@@ -6213,8 +6213,48 @@ html.ed-screen-locked #notif-dropdown{display:none!important}
 html.ed-reduced #notif-dropdown,html.ed-reduced #bell-btn-main svg{animation:none!important}
 @media(prefers-reduced-motion:reduce){#notif-dropdown,#bell-btn-main svg,#bm-root .bm-bottom-nav svg{animation:none!important}}
 
+/* Compact top navigation and silent living visual language */
+html body #staff-moments-interface .el-mast{order:-5!important;padding:calc(8px + env(safe-area-inset-top)) 17px 5px!important;gap:8px}
+#staff-moments-interface .el-mast-mark{width:30px;height:30px;border-radius:10px 10px 16px 16px;font-size:19px}
+#staff-moments-interface .el-mast-brand strong{font-size:15px;letter-spacing:4px}
+#staff-moments-interface .el-mast-brand small{font-size:8px}
+html body #staff-moments-interface .staff-luxe-bottom,html body #bm-root .bm-bottom-nav{order:-4!important;margin:5px auto 6px!important;padding:4px!important;min-height:51px!important;border-radius:18px!important;flex-shrink:0!important}
+html body #bm-root .bm-bottom-nav{margin-top:calc(5px + env(safe-area-inset-top))!important}
+html body #bm-root.bm-thread .bm-bottom-nav{display:flex!important}
+html body #staff-moments-interface .staff-luxe-bottom button,html body #bm-root .bm-bottom-nav button{min-height:43px!important;padding:4px 2px!important;gap:4px!important;border-radius:13px!important}
+#staff-moments-interface .staff-luxe-bottom svg,#bm-root .bm-bottom-nav svg{width:19px!important;height:19px!important}
+html body #staff-moments-interface .el-welcome,html body #bm-root .el-mail-welcome{min-height:0!important;height:auto!important;padding:12px 14px!important;border-radius:20px!important;margin:3px 0 12px!important}
+#staff-moments-interface .el-welcome .el-hero-content,#bm-root .el-mail-welcome .el-hero-content{padding:0;max-width:78%}
+#staff-moments-interface .el-welcome .el-kicker,#bm-root .el-mail-welcome .el-kicker{display:none}
+#staff-moments-interface .el-welcome h2,#bm-root .el-mail-welcome h2{font-size:clamp(17px,4.8vw,24px)!important;line-height:1.45;margin:0 0 4px!important}
+#staff-moments-interface .el-welcome p,#bm-root .el-mail-welcome p{font-size:11px!important;line-height:1.5}
+#staff-moments-interface .el-hero-foot,#bm-root .el-hero-foot{margin-top:9px;padding-top:7px;font-size:10px}
+#staff-moments-interface .el-celestial-globe,#bm-root .el-celestial-globe{width:62px;height:62px;left:6%;top:11%}
+#staff-moments-interface .el-celestial-ring,#bm-root .el-celestial-ring{width:100px;height:79px;left:0;top:6%}
+#staff-moments-interface .el-celestial-ring.el-ring-two,#bm-root .el-celestial-ring.el-ring-two{width:88px;height:86px}
+#staff-moments-interface .el-horizon,#bm-root .el-horizon{bottom:-144px}
+#staff-moments-interface #moments-scroll-container{padding-top:4px!important}
+#bm-root .bm-bubble.el-gift-message{border:1px solid var(--el-shine,#e9c3a5)!important;box-shadow:0 0 19px #c8b6ef25!important;background-image:radial-gradient(ellipse at 10% 0,#e4c4ff35,transparent 75%)!important;padding:18px!important}
+#bm-root .el-gift-options{display:grid;gap:8px}
+#bm-root .el-gift-options button{border:1px solid #e7c6ef55!important;border-radius:13px!important;padding:10px!important;background:#e9c6f012!important}
+#staff-moments-interface .el-living-veil,#bm-root .el-living-veil{position:absolute;inset:0;pointer-events:none;z-index:-1;overflow:hidden}
+.el-living-veil:before,.el-living-veil:after{content:'';position:absolute;width:75%;height:44%;border-radius:50%;filter:blur(46px);opacity:.20;background:var(--el-shine,#e8c6ff);animation:el-aurora 19s ease-in-out infinite alternate}
+.el-living-veil:before{left:-30%;top:4%}.el-living-veil:after{right:-30%;bottom:8%;background:var(--ed-secondary,#5b9699);animation-delay:-9s}
+@keyframes el-aurora{0%{transform:translate(0,0) rotate(-12deg)}100%{transform:translate(30%,20%) rotate(18deg)}}
+#staff-moments-interface .el-light-particle,#bm-root .el-light-particle,#notif-dropdown .el-light-particle,#editorial-preferences .el-light-particle,.bm-call .el-light-particle{position:absolute;pointer-events:none;z-index:1500;width:5px;height:5px;background:#fff0df;border-radius:50%;box-shadow:0 0 11px var(--el-shine,#dfc7ff);animation:el-light-travel .62s ease-out both}
+@keyframes el-light-travel{from{transform:translate(0,0) scale(.3);opacity:1}to{transform:translate(var(--dx),var(--dy)) scale(.12);opacity:0}}
+#staff-moments-interface .el-presence-person>div:first-child:before{animation:el-presence-breathe 4s ease-in-out infinite}
+@keyframes el-presence-breathe{0%,100%{transform:scale(1);opacity:.45}50%{transform:scale(1.07);opacity:.85}}
+#staff-moments-interface .moment-card.el-fresh-card{animation:el-appear .55s cubic-bezier(.2,.8,.25,1) both}
+#bm-root .bm-bubble.el-new-message{animation:el-message-arrival .5s cubic-bezier(.2,.8,.25,1) both}
+@keyframes el-message-arrival{0%{opacity:0;transform:translateY(10px) scale(.98);filter:blur(2px)}100%{opacity:1;transform:none;filter:none}}
+#staff-moments-interface .el-living-veil{opacity:.8}
+html.ed-reduced .el-living-veil,html.ed-reduced .el-light-particle{display:none!important}
+html.ed-reduced .el-presence-person>div:first-child:before,html.ed-reduced .el-fresh-card{animation:none!important}
+@media(prefers-reduced-motion:reduce){.el-living-veil,.el-light-particle{display:none!important}.el-presence-person>div:first-child:before,.el-fresh-card{animation:none!important}}
+
 </style>
-<script id="eclat-studio-v3-runtime">
+<script id="eclat-studio-v5-runtime">
 /* Visual enhancement only — never intercepts search, registration or authentication. */
 (function(){
 'use strict';
@@ -6228,7 +6268,7 @@ const symbols={settings:'<path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z"/><path d="
 function iconButton(label,key,action){const b=node('button','el-glass');b.type='button';b.title=label;b.setAttribute('aria-label',label);b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" stroke-linecap="round" stroke-linejoin="round">'+symbols[key]+'</svg>';b.addEventListener('click',action);return b;}
 const mast=node('header','el-mast'),brand=node('div','el-mast-brand');
 brand.append(node('strong','','ÉCLAT'),node('small','','EDITORIAL STUDIO'));
-mast.append(node('div','el-mast-mark','É'),brand,iconButton('الإعدادات','settings',()=>window.openEditorialPreferences?.()),iconButton('العودة للمجلة','home',()=>window.executeSmartExit?.()));
+mast.append(node('div','el-mast-mark','É'),brand);
 staff.prepend(mast);
 const moods={dawn:{title:'ضوء الصباح',subtitle:'بداية جديدة، وأفكار تستحق أن تُروى.',greeting:'صباح الخير',symbol:'sunrise'},emerald:{title:'نبض النهار',subtitle:'لحظات صغيرة تصنع يوماً جميلاً.',greeting:'نهارك جميل',symbol:'sun'},twilight:{title:'أفق المساء',subtitle:'بين هدوء المساء ودفء اللقاء.',greeting:'مساء الخير',symbol:'twilight'},midnight:{title:'سكون الليل',subtitle:'لحظات هادئة، ورفقة لا تغيب.',greeting:'أهلاً في هدوء الليل',symbol:'moon'}};
 function phase(){const h=new Date().getHours();return window.editorialVisualPhase?.()||(h>=5&&h<11?'dawn':h>=11&&h<17?'emerald':h>=17&&h<21?'twilight':'midnight');}
@@ -6246,7 +6286,7 @@ const peopleTitle=staff.querySelector('.staff-section-title h2');if(peopleTitle)
 const feedTitle=staff.querySelector('.staff-feed-heading h3');if(feedTitle)feedTitle.textContent='معرض اليوميات';
 const feedSub=staff.querySelector('.staff-feed-heading small');if(feedSub)feedSub.textContent='لحظات الفريق';
 function color(name){let hash=0;for(const c of name)hash=(hash*31+c.codePointAt(0))|0;return ['#ecc29a','#cda7de','#8edbc9','#f1a4b9','#9dbcf4','#e8d28c'][Math.abs(hash)%6];}
-function presence(){const bar=$('staff-online-bubbles');if(!bar)return;for(const item of bar.children){const name=item.querySelector('span')?.textContent?.trim()||'';item.style.setProperty('--el-person',color(name==='أنت'?String(typeof username==='undefined'?'':username):name));item.classList.add('el-presence-person');}}
+function presence(){const bar=$('staff-online-bubbles');if(!bar)return;for(const item of bar.children){const name=item.querySelector('span')?.textContent?.trim()||'';item.style.setProperty('--el-person',color(name==='أنت'?String(typeof username==='undefined'?'':username):name));item.classList.add('el-presence-person');if(name&&name!=='أنت')item.setAttribute('title',name);}}
 const bar=$('staff-online-bubbles');if(bar){new MutationObserver(presence).observe(bar,{childList:true});presence();}
 let welcomedName='';
 function welcomeEntrance(name){
@@ -6282,8 +6322,17 @@ function syncMail(){const root=$('bm-root');if(!root||!logged()||!visible(root))
 }
 function attachMail(){const root=$('bm-root');if(!root||root===mailRoot)return;mailObserver?.disconnect();mailRoot=root;mailObserver=new MutationObserver(syncMail);mailObserver.observe(root,{childList:true,subtree:true});new MutationObserver(syncMail).observe(root,{attributes:true,attributeFilter:['style','class']});syncMail();}
 new MutationObserver(attachMail).observe(document.body,{childList:true});attachMail();
+function livingVeil(root){if(root&&!root.querySelector(':scope > .el-living-veil')){const veil=node('div','el-living-veil');veil.setAttribute('aria-hidden','true');root.prepend(veil);}}
+livingVeil(staff);
+new MutationObserver(()=>livingVeil($('bm-root'))).observe(document.body,{childList:true});
+livingVeil($('bm-root'));
+function motionAllowed(){return logged()&&!document.documentElement.classList.contains('ed-reduced')&&!matchMedia('(prefers-reduced-motion: reduce)').matches;}
+function lightTouch(e,b){if(!motionAllowed()||!b)return;const surface=b.closest('#staff-moments-interface,#bm-root,#notif-dropdown,#editorial-preferences,.bm-call');if(!surface)return;const r=surface.getBoundingClientRect(),br=b.getBoundingClientRect(),x=(e.detail?e.clientX:br.left+br.width/2)-r.left,y=(e.detail?e.clientY:br.top+br.height/2)-r.top;for(let i=0;i<5;i++){const particle=node('i','el-light-particle');particle.setAttribute('aria-hidden','true');particle.style.left=x+'px';particle.style.top=y+'px';const angle=i*2*Math.PI/5;particle.style.setProperty('--dx',Math.cos(angle)*(17+i*3)+'px');particle.style.setProperty('--dy',Math.sin(angle)*(17+i*3)+'px');surface.append(particle);setTimeout(()=>particle.remove(),700);}}
+const feed=$('moments-feed');let existingCards=new Set(),feedReady=false;
+function syncGallery(){if(!feed||!logged()||!visible(staff))return;const next=new Set();for(const card of feed.querySelectorAll('.moment-card[id]')){next.add(card.id);if(feedReady&&!existingCards.has(card.id)&&motionAllowed()){card.classList.add('el-fresh-card');setTimeout(()=>card.classList.remove('el-fresh-card'),650);}}existingCards=next;feedReady=true;}
+if(feed)new MutationObserver(syncGallery).observe(feed,{childList:true});
 const allowed='#staff-moments-interface button,#bm-root button,#notif-dropdown button,#editorial-preferences button,.bm-call button,#staff-account-panel button';
-document.addEventListener('click',e=>{if(!logged())return;const b=e.target.closest(allowed);if(!b||b.disabled||!b.isConnected)return;b.classList.remove('el-touched');void b.offsetWidth;b.classList.add('el-touched');setTimeout(()=>b.classList.remove('el-touched'),550);},true);
+document.addEventListener('click',e=>{if(!logged())return;const b=e.target.closest(allowed);if(!b||b.disabled||!b.isConnected)return;b.classList.remove('el-touched');void b.offsetWidth;b.classList.add('el-touched');lightTouch(e,b);setTimeout(()=>b.classList.remove('el-touched'),550);},true);
 for(const id of ['msg-badge','notify-badge']){const badge=$(id);if(!badge)continue;let last=Number(badge.textContent)||0;new MutationObserver(()=>{const n=Number(badge.textContent)||0;if(logged()&&n>last){const b=badge.closest('button');if(b){b.classList.remove('el-alert');void b.offsetWidth;b.classList.add('el-alert');setTimeout(()=>b.classList.remove('el-alert'),7500);}}last=n;}).observe(badge,{childList:true,characterData:true,subtree:true,attributes:true,attributeFilter:['style']});}
 })();
 
