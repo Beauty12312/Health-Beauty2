@@ -322,3 +322,9 @@ html body #bm-root .bm-bubble.el-atmospheric-message.bm-mine{background:var(--el
 #staff-moments-interface .el-welcome[data-signature="aurora"] .el-celestial-globe{background:linear-gradient(150deg,#e6fff1,#78cdb4,#8f84d5)}
 html.ed-reduced .el-typing-orb,html.ed-reduced .el-sky-star,html.ed-reduced .el-message-glimmer,html.ed-reduced .el-time-dust{animation:none!important}
 @media(prefers-reduced-motion:reduce){#bm-root .el-typing-orb,#staff-moments-interface .el-sky-star,#bm-root .el-message-glimmer,#bm-root .el-time-dust{animation:none!important}}
+
+#bm-root .el-gift-spark{display:inline-block;float:inline-end;margin-inline-start:9px;color:inherit;font-size:24px;line-height:1;text-shadow:0 0 14px var(--el-msg-light);pointer-events:none}
+#bm-root .el-new-message .el-gift-spark{animation:el-gift-rise .45s cubic-bezier(.2,.8,.2,1) both}
+@keyframes el-gift-rise{from{opacity:0;transform:translateY(8px) scale(.7)}to{opacity:1;transform:none}}
+html.ed-reduced #bm-root .el-gift-spark{animation:none!important}
+@media(prefers-reduced-motion:reduce){#bm-root .el-gift-spark{animation:none!important}}
