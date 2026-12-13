@@ -44,7 +44,10 @@ function welcomeEntrance(name){
  for(let i=0;i<4;i++){const ring=node('i','el-entrance-ring');ring.style.setProperty('--ring',i);rings.append(ring);}
  const orb=node('div','el-entrance-emblem'),letter=node('span','',signatureGlyphs[window.editorialSignature?.()||'pearl']||name.trim().slice(0,1).toUpperCase()||'É');orb.dataset.signature=window.editorialSignature?.()||'pearl';
  orb.append(letter);
- const img=$('current-user-avatar-moment');if(img?.complete&&img.naturalWidth>0&&img.src&&typeof userPhoto!=='undefined'&&userPhoto){const photo=node('img');photo.alt='';photo.src=img.src;photo.onerror=()=>photo.remove();orb.append(photo);}
+ // Load the actual account portrait directly, independently of feed/avatar rendering.
+ const saved=typeof userPhoto!=='undefined'?userPhoto:null;
+ const url=typeof editorialAvatarUrl==='function'?editorialAvatarUrl(saved,name):saved;
+ if(url){const photo=node('img');photo.alt='';photo.loading='eager';photo.decoding='async';photo.fetchPriority='high';photo.style.opacity='0';photo.onload=()=>{photo.style.opacity='1';};photo.onerror=()=>photo.remove();orb.append(photo);photo.src=url;if(photo.complete&&photo.naturalWidth>0)photo.style.opacity='1';}
  identity.append(orb,node('small','el-entrance-label','É C L A T'),node('div','el-entrance-greeting',(moods[phase()]||moods.midnight).greeting),node('strong','el-entrance-name',name),node('span','el-entrance-caption','أهلاً بك في مساحة عملك'));
  scene.append(sky,rings,identity,node('div','el-entrance-horizon'));
  staff.append(scene);
