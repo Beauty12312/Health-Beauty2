@@ -11,7 +11,7 @@ const symbols={settings:'<path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z"/><path d="
 function iconButton(label,key,action){const b=node('button','el-glass');b.type='button';b.title=label;b.setAttribute('aria-label',label);b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" stroke-linecap="round" stroke-linejoin="round">'+symbols[key]+'</svg>';b.addEventListener('click',action);return b;}
 const mast=node('header','el-mast'),brand=node('div','el-mast-brand');
 brand.append(node('strong','','ÉCLAT'),node('small','','EDITORIAL STUDIO'));
-mast.append(node('div','el-mast-mark','É'),brand,iconButton('الإعدادات','settings',()=>window.openEditorialPreferences?.()),iconButton('العودة للمجلة','home',()=>window.executeSmartExit?.()));
+mast.append(node('div','el-mast-mark','É'),brand);
 staff.prepend(mast);
 const moods={dawn:{title:'ضوء الصباح',subtitle:'بداية جديدة، وأفكار تستحق أن تُروى.',greeting:'صباح الخير',symbol:'sunrise'},emerald:{title:'نبض النهار',subtitle:'لحظات صغيرة تصنع يوماً جميلاً.',greeting:'نهارك جميل',symbol:'sun'},twilight:{title:'أفق المساء',subtitle:'بين هدوء المساء ودفء اللقاء.',greeting:'مساء الخير',symbol:'twilight'},midnight:{title:'سكون الليل',subtitle:'لحظات هادئة، ورفقة لا تغيب.',greeting:'أهلاً في هدوء الليل',symbol:'moon'}};
 function phase(){const h=new Date().getHours();return window.editorialVisualPhase?.()||(h>=5&&h<11?'dawn':h>=11&&h<17?'emerald':h>=17&&h<21?'twilight':'midnight');}
@@ -29,7 +29,7 @@ const peopleTitle=staff.querySelector('.staff-section-title h2');if(peopleTitle)
 const feedTitle=staff.querySelector('.staff-feed-heading h3');if(feedTitle)feedTitle.textContent='معرض اليوميات';
 const feedSub=staff.querySelector('.staff-feed-heading small');if(feedSub)feedSub.textContent='لحظات الفريق';
 function color(name){let hash=0;for(const c of name)hash=(hash*31+c.codePointAt(0))|0;return ['#ecc29a','#cda7de','#8edbc9','#f1a4b9','#9dbcf4','#e8d28c'][Math.abs(hash)%6];}
-function presence(){const bar=$('staff-online-bubbles');if(!bar)return;for(const item of bar.children){const name=item.querySelector('span')?.textContent?.trim()||'';item.style.setProperty('--el-person',color(name==='أنت'?String(typeof username==='undefined'?'':username):name));item.classList.add('el-presence-person');}}
+function presence(){const bar=$('staff-online-bubbles');if(!bar)return;for(const item of bar.children){const name=item.querySelector('span')?.textContent?.trim()||'';item.style.setProperty('--el-person',color(name==='أنت'?String(typeof username==='undefined'?'':username):name));item.classList.add('el-presence-person');if(name&&name!=='أنت')item.setAttribute('title',name);}}
 const bar=$('staff-online-bubbles');if(bar){new MutationObserver(presence).observe(bar,{childList:true});presence();}
 let welcomedName='';
 function welcomeEntrance(name){
