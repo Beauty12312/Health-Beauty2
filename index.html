@@ -1288,7 +1288,7 @@ body { background-color: var(--bg-dark); color: var(--text-light); overflow-x: h
     <section id="staff-restricted-admin" hidden style="margin:14px 0;padding:14px;border:1px solid #806c46;border-radius:12px;background:#28231c">
 <div style="font-weight:800;color:#e2c58b;margin-bottom:8px">الدخول المحدود</div>
 <label style="display:flex;align-items:center;gap:10px"><input id="staff-restricted-switch" type="checkbox" onchange="setStaffRestrictedMode(this.checked)" disabled> تفعيل الدخول المحدود</label>
-<small id="staff-restricted-status" style="display:block;color:#ccc;margin-top:8px"></small><h4 class="ed-admin-heading">الأسماء المسموح لها بالدخول المحدود</h4><div id="ed-admin-allowed" class="ed-admin-name-list"></div><small class="ed-admin-explainer">القائمة الحالية ثابتة في قواعد الدخول. عند إيقاف الوضع المحدود يعود الدخول المعتاد.</small><h4 class="ed-admin-heading">الأسماء المسجلة</h4><div id="ed-admin-registered"></div><small class="ed-admin-explainer">التسجيل لا يعني السماح بالدخول المحدود.</small>
+<small id="staff-restricted-status" style="display:block;color:#ccc;margin-top:8px"></small><h4 class="ed-admin-heading">الأسماء المسموح لها بالدخول المحدود</h4><div id="ed-admin-allowed" class="ed-admin-name-list"></div><div class="ed-admin-add-row"><input id="ed-admin-add-name" class="decoy-input" type="text" maxlength="60" placeholder="اسم الزميل كما هو مسجل" autocomplete="off"><button type="button" onclick="editStaffAccessName(document.getElementById('ed-admin-add-name').value,true)">إضافة</button></div><small class="ed-admin-explainer">أضف أو أزل الأسماء من القائمة. عند إيقاف الوضع المحدود يعود الدخول المعتاد.</small><h4 class="ed-admin-heading">الأسماء المسجلة الأخرى</h4><div id="ed-admin-registered"></div><small class="ed-admin-explainer">اضغط + بجانب الاسم للسماح له بالدخول المحدود.</small>
 </section>
 <section class="timer-control-group" id="ed-admin-video-slot"><h4 class="ed-admin-heading">المكالمات</h4><small class="ed-admin-explainer">التحكم بمكالمات الفيديو لجميع الأعضاء</small></section><button class="btn-login" onclick="saveSettings()">حفظ الإعدادات</button>
     
@@ -1500,21 +1500,39 @@ function enterChatMode() {
 }
 
 
-const STAFF_ALLOWED_NAMES=new Set(['A','N','TEST']);
-async function getStaffRestrictedMode(){const {data,error}=await supabaseClient.from('beauty_staff_access_mode').select('restricted').eq('id',1).single();if(error||!data)throw Error('تعذر التحقق من حالة الدخول');return data.restricted===true;}
-async function requireStaffEntry(name){if(await getStaffRestrictedMode()&&!STAFF_ALLOWED_NAMES.has(name))throw Error('الدخول متوقف مؤقتاً لهذا الاسم');}
+async function getStaffAccessConfig(){const {data,error}=await supabaseClient.from('beauty_staff_access_mode').select('restricted,allowed_names').eq('id',1).single();if(error||!data||!Array.isArray(data.allowed_names))throw Error('تعذر التحقق من حالة الدخول');return data;}
+async function getStaffRestrictedMode(){return (await getStaffAccessConfig()).restricted===true;}
+async function requireStaffEntry(name){const config=await getStaffAccessConfig();if(config.restricted&&!config.allowed_names.includes(name))throw Error('الدخول متوقف مؤقتاً لهذا الاسم');}
+let adminAccessSaving=false;
+async function editStaffAccessName(raw,add){
+ if(adminAccessSaving||username!=='A'||!await window.isVerifiedBeautyAdmin?.())return;
+ const name=String(raw||'').trim().normalize('NFKC');if(!name||name.length>60||/[\u0000-\u001f]/.test(name))return alert('أدخل اسماً صالحاً');
+ if(name.toUpperCase()==='A')return alert('حساب المدير محمي');
+ if(!add&&!confirm('إزالة '+name+' من قائمة الدخول المحدود؟ لن يتم حذف حسابه أو رسائله.'))return;
+ adminAccessSaving=true;
+ try{
+  const cfg=await getStaffAccessConfig(),names=new Set(cfg.allowed_names);
+  if(add)names.add(name);else names.delete(name);
+  names.add('A');if(names.size>250)throw Error('الحد الأقصى 250 اسماً');
+  const oldArray='{'+cfg.allowed_names.map(x=>JSON.stringify(x)).join(',')+'}';
+  const {data,error}=await supabaseClient.from('beauty_staff_access_mode').update({allowed_names:[...names]}).eq('id',1).eq('allowed_names',oldArray).select('allowed_names').maybeSingle();
+  if(error||!data)throw Error(error?.message||'تغيرت القائمة من جهاز آخر، حاول مجدداً');
+  const input=document.getElementById('ed-admin-add-name');if(input)input.value='';
+ }catch(e){alert(e.message||'تعذر حفظ القائمة');}finally{adminAccessSaving=false;await refreshRestrictedAdminUI();}
+}
 async function renderAdminAccessDirectory(){
  if(username!=='A'||!await window.isVerifiedBeautyAdmin?.())return;
  const allowed=document.getElementById('ed-admin-allowed'),registered=document.getElementById('ed-admin-registered');if(!allowed||!registered)return;
- const chip=name=>{const el=document.createElement('span');el.className='ed-admin-name-chip';el.textContent=name;return el;};
- allowed.replaceChildren(...Array.from(STAFF_ALLOWED_NAMES,chip));
- registered.textContent='جاري التحميل…';
- const {data,error}=await supabaseClient.from('visitor_logs').select('username').order('username');
- if(error){registered.textContent='تعذر تحميل الأسماء';return;}if(username!=='A'||document.documentElement.classList.contains('ed-screen-locked'))return;
- registered.replaceChildren(...Array.from(new Set((data||[]).map(x=>x.username).filter(Boolean)),chip));if(!data?.length)registered.textContent='لا توجد أسماء مسجلة';
+ const [cfg,result]=await Promise.all([getStaffAccessConfig(),supabaseClient.from('visitor_logs').select('username').order('username')]);
+ if(username!=='A'||!allowed.isConnected||document.documentElement.classList.contains('ed-screen-locked'))return;
+ const make=(name,active)=>{const el=document.createElement('span');el.className='ed-admin-name-chip';el.append(document.createTextNode(name+' '));if(active&&name==='A'){const p=document.createElement('small');p.textContent='محمي';el.append(p);}else{const b=document.createElement('button');b.type='button';b.textContent=active?'×':'+';b.setAttribute('aria-label',(active?'إزالة ':'السماح لـ ')+name);b.onclick=()=>editStaffAccessName(name,!active);el.append(b);}return el;};
+ allowed.replaceChildren(...cfg.allowed_names.map(name=>make(name,true)));
+ if(result.error){registered.textContent='تعذر تحميل الأسماء';return;}
+ const others=[...new Set((result.data||[]).map(x=>x.username).filter(Boolean))].filter(name=>!cfg.allowed_names.includes(name));
+ registered.replaceChildren(...others.map(name=>make(name,false)));if(!others.length)registered.textContent='لا توجد أسماء إضافية';
 }
-async function refreshRestrictedAdminUI(){const panel=document.getElementById('staff-restricted-admin'),sw=document.getElementById('staff-restricted-switch'),status=document.getElementById('staff-restricted-status');if(!panel)return;panel.hidden=true;sw.disabled=true;try{if(username!=='A'||!await window.isVerifiedBeautyAdmin?.())return;panel.hidden=false;sw.checked=await getStaffRestrictedMode();status.textContent=sw.checked?'مفعّل · الأسماء الثلاثة فقط':'متوقف · الدخول متاح للجميع';sw.disabled=false;await renderAdminAccessDirectory();}catch(e){status.textContent=e.message;}}
-async function setStaffRestrictedMode(value){const sw=document.getElementById('staff-restricted-switch'),status=document.getElementById('staff-restricted-status');sw.disabled=true;try{if(username!=='A'||!await window.isVerifiedBeautyAdmin?.())throw Error('هذا الخيار خاص بالمدير A');const {data,error}=await supabaseClient.from('beauty_staff_access_mode').update({restricted:!!value}).eq('id',1).select('restricted').single();if(error||!data)throw Error(error?.message||'لم يتم الحفظ');status.textContent=data.restricted?'مفعّل · الأسماء الثلاثة فقط':'متوقف · الدخول متاح للجميع';}catch(e){alert(e.message);}finally{await refreshRestrictedAdminUI();}}
+async function refreshRestrictedAdminUI(){const panel=document.getElementById('staff-restricted-admin'),sw=document.getElementById('staff-restricted-switch'),status=document.getElementById('staff-restricted-status');if(!panel)return;panel.hidden=true;sw.disabled=true;try{if(username!=='A'||!await window.isVerifiedBeautyAdmin?.())return;panel.hidden=false;sw.checked=await getStaffRestrictedMode();status.textContent=sw.checked?'مفعّل · الأسماء المسموح بها فقط':'متوقف · الدخول متاح للجميع';sw.disabled=false;await renderAdminAccessDirectory();}catch(e){status.textContent=e.message;}}
+async function setStaffRestrictedMode(value){const sw=document.getElementById('staff-restricted-switch'),status=document.getElementById('staff-restricted-status');sw.disabled=true;try{if(username!=='A'||!await window.isVerifiedBeautyAdmin?.())throw Error('هذا الخيار خاص بالمدير A');const {data,error}=await supabaseClient.from('beauty_staff_access_mode').update({restricted:!!value}).eq('id',1).select('restricted').single();if(error||!data)throw Error(error?.message||'لم يتم الحفظ');status.textContent=data.restricted?'مفعّل · الأسماء المسموح بها فقط':'متوقف · الدخول متاح للجميع';}catch(e){alert(e.message);}finally{await refreshRestrictedAdminUI();}}
 async function setUsername() {
     const nameIn = document.getElementById('username-input').value.trim().normalize('NFKC');
     if (!nameIn) return alert("يجب كتابة اسم!");
@@ -1595,11 +1613,11 @@ async function refreshStaffRegistry(){
  if(!staffAreaVisible()||staffDirectoryPending)return;
  staffDirectoryPending=true;const activeName=username;
  try{
-  const [{data,error},restricted]=await Promise.all([supabaseClient.from('visitor_logs').select('username,photo_url'),getStaffRestrictedMode()]);
+  const [{data,error},restricted]=await Promise.all([supabaseClient.from('visitor_logs').select('username,photo_url'),getStaffAccessConfig()]);
   if(error||!data||username!==activeName||!staffAreaVisible())return;
   const names=new Set(data.map(v=>v.username));const changed=!staffRegisteredNames||names.size!==staffRegisteredNames.size||[...names].some(n=>!staffRegisteredNames.has(n));staffRegisteredNames=names;
   editorialAvatarDirectory.clear();for(const v of data)if(v.username&&v.photo_url)editorialAvatarDirectory.set(v.username,v.photo_url);
-  if(!names.has(activeName)||(restricted&&!STAFF_ALLOWED_NAMES.has(activeName))){
+  if(!names.has(activeName)||(restricted.restricted&&!restricted.allowed_names.includes(activeName))){
    clearStaffRememberedName();await presenceChannel?.untrack();
    if(window.signOutCoworkerMail)await window.signOutCoworkerMail();
    location.reload();return;
@@ -4294,6 +4312,8 @@ html body #visitor-log-modal{z-index:300020!important}
 html.ed-reduced .bm-call.ed-call:before{opacity:0!important}
 @media(prefers-reduced-motion:reduce){.bm-call.ed-call:before{opacity:0!important}.bm-call.ed-call .ed-call-orb i{transform:none!important}}
 
+
+#editorial-preferences .ed-admin-name-chip{display:inline-flex;align-items:center;gap:8px;min-height:32px}#editorial-preferences .ed-admin-name-chip button{border:1px solid #e1c38b55;border-radius:9px;background:#ffffff0a;color:#f4d8aa;min-width:28px;height:28px;font-size:18px;cursor:pointer}#editorial-preferences .ed-admin-name-chip small{color:#e3c9a5;font-size:10px}#editorial-preferences .ed-admin-add-row{display:flex;gap:8px;align-items:center}#editorial-preferences .ed-admin-add-row input{min-width:0;flex:1;margin:0!important}#editorial-preferences .ed-admin-add-row button{flex:none;border:1px solid #e6c38b55;border-radius:12px;background:#e1c38b26;color:#ffe1b0;padding:10px 13px;cursor:pointer}
 </style>
 <script id="eclat-studio-v12-runtime">
 /* Visual enhancement only — never intercepts search, registration or authentication. */
