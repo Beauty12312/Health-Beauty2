@@ -81,10 +81,10 @@ if(typeof originalSearchGate==='function')window.checkSecretCode=function(){
 let identityPromise=null,identityName='',lastIdentityFailure=0;
 async function ensureIdentity(expected=username,activation=''){
  const name=normalizedName(expected);if(!name)return null;
- await requireStaffEntry(name);
  if(identityPromise&&identityName===name)return identityPromise;
  identityName=name;
  identityPromise=(async()=>{
+  await requireStaffEntry(name);
   const p=await profile(name);if(p)return p;
   if(name==='A')throw Error('أدخل رمز المدير عند تسجيل الدخول باسم A');
   const key=credentialKey(name);let password=null;try{password=localStorage.getItem(key);}catch{}
@@ -127,7 +127,7 @@ function showIdentityStatus(message){
  room=null;header();form.hidden=true;quote.hidden=true;main.replaceChildren();
  const box=N('div','bm-login');box.append(N('h3','','بريد زملاء العمل'),N('p','',message),B('إعادة المحاولة',open),B('رجوع إلى اليوميات',close));if(normalizedName(username)==='A')box.append(B('العودة إلى تسجيل الاسم',signOut));main.append(box);
 }
-async function open(){if(!username||document.documentElement.classList.contains('ed-screen-locked'))return;make();$('staff-moments-interface').style.display='none';$('private-chat-interface').style.display='none';root.style.display='flex';notice.textContent='';room=null;header();form.hidden=true;main.replaceChildren(N('p','','جاري فتح المحادثات…'));try{const e=++epoch;const p=me&&me.display_name===normalizedName(username)?me:await ensureIdentity();if(e!==epoch||root.style.display!=='flex')return;me=p;if(cacheUid!==me.user_id){people=[];rooms=[];mailVisitors=[];mailSummaries.clear();mediaUrls.clear();}await showList();startPoll();}catch(e){showIdentityStatus(e.message||'تعذر فتح البريد');}}
+async function open(){if(!username||document.documentElement.classList.contains('ed-screen-locked'))return;make();$('staff-moments-interface').style.display='none';root.style.display='flex';notice.textContent='';room=null;header();form.hidden=true;main.replaceChildren(N('p','','جاري فتح المحادثات…'));try{const e=++epoch;const p=me&&me.display_name===normalizedName(username)?me:await ensureIdentity();if(e!==epoch||root.style.display!=='flex')return;me=p;if(cacheUid!==me.user_id){people=[];rooms=[];mailVisitors=[];mailSummaries.clear();mediaUrls.clear();}await showList();startPoll();}catch(e){showIdentityStatus(e.message||'تعذر فتح البريد');}}
 function startPoll(){clearInterval(poll);poll=setInterval(safe(async()=>{if(!root?.isConnected){clearInterval(poll);await leaveCall();return;}if(!me||root.style.display!=='flex')return;try{await syncCalls();}catch(e){console.warn('Call sync',e?.message);}if(!document.hidden&&!busy){if(room){await refreshThread();await editorialTypingRefresh();}else await refreshList();}}),2500);}
 async function directory(){const uid=me?.user_id;const [ps,visitors,c]=await Promise.all([Q(T('profiles').select('*').order('display_name')),db().from('visitor_logs').select('username,photo_url,entry_time').order('username'),Q(T('config').select('video_enabled').eq('id',1).maybeSingle())]);if(!uid||me?.user_id!==uid)return;if(cacheUid!==uid){rooms=[];rows=[];mailSummaries.clear();mediaUrls.clear();mailVisitors=[];mailFilter='all';mailSearch='';}if(visitors.error)throw visitors.error;mailVisitors=visitors.data||[];const registered=new Set(mailVisitors.map(v=>normalizedName(v.username).toLowerCase()));people=(ps||[]).filter(p=>!p.deleted_at&&(registered.has(normalizedName(p.display_name).toLowerCase())||['A','N'].includes(String(p.display_name).trim().toUpperCase())));const old=video;video=!!c?.video_enabled;cacheUid=uid;if(old!==video&&room)header();}
 async function showList(){if(busy)return;clearEditorialTyping();clearMenus();cancelRecording();mediaPanel.hidden=true;++epoch;room=null;reply=null;form.hidden=true;quote.hidden=true;renderSig='';header();ensureListUI();if(cacheUid===me?.user_id)drawMailDirectory();await refreshList();}
@@ -472,26 +472,29 @@ if(nameInput){
  nameInput.addEventListener('input',refreshAdminField);
  new MutationObserver(()=>{if($('name-modal').style.display==='flex')refreshAdminField();}).observe($('name-modal'),{attributes:true,attributeFilter:['style']});
 }
+let editorialLoginBusy=false;
 if(typeof originalNameLogin==='function')window.setUsername=async function(){
- const name=normalizedName(nameInput?.value);
- try{await requireStaffEntry(name);}catch(e){alert(e.message);return;}
- if(name==='A'){
-  try{
-   const existing=await profile('A');const remembered=localStorage.getItem('beauty_staff_remembered_name_v1')==='A';
-   if(!existing||!remembered){
-    const pin=aField.value.trim();
-    if(!/^\d{4}$/.test(pin)){alert('أدخل رمز المدير');return;}
-    me=await loginAdminWithPin(pin);
-   }
+ if(editorialLoginBusy)return false;
+ const name=normalizedName(nameInput?.value);if(!name){alert('يجب كتابة اسم!');return false;}
+ editorialLoginBusy=true;
+ const button=$('name-modal')?.querySelector('button[onclick="setUsername()"]');
+ if(button)button.disabled=true;
+ try{
+  if(name==='A'){
+   await requireStaffEntry(name);
+   let remembered=false;try{remembered=localStorage.getItem('beauty_staff_remembered_name_v1')==='A';}catch{}
+   const existing=remembered?await profile('A'):null;
+   if(!existing){const pin=aField.value.trim();if(!/^\d{4}$/.test(pin)){alert('أدخل رمز المدير');return false;}me=await loginAdminWithPin(pin);}
    nameInput.value='A';aField.value='';
-   const saved=await originalNameLogin();
-   if(saved&&username==='A'){localStorage.setItem('beauty_staff_remembered_name_v1','A');safe(backgroundTick)();}
-  }catch(e){alert(e.message||'تعذر التحقق من حساب A');}
- }else{
+   const saved=await originalNameLogin();if(saved&&username==='A'){try{localStorage.setItem('beauty_staff_remembered_name_v1','A');}catch{}safe(backgroundTick)();}
+   return saved;
+  }
   if(nameInput)nameInput.value=name;
   const saved=await originalNameLogin();
-  if(saved&&username===name){safe(async()=>{me=await ensureIdentity(name);await directory();await syncUnread();})();}
- }
+  if(saved&&username===name)safe(backgroundTick)();
+  return saved;
+ }catch(e){alert(e.message||'تعذر التحقق من الحساب');return false;}
+ finally{editorialLoginBusy=false;if(button)button.disabled=false;}
 };
 window.refreshCoworkerDirectory=async()=>{
  const name=username,p=await profile(name);if(!p||username!==name)return;
