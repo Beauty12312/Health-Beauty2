@@ -1552,14 +1552,18 @@ async function setUsername() {
             }
             
             const savedPhoto=existingUser.photo_url||null;
-            await logVisitorEntry(nameIn,savedPhoto);
-            username=nameIn;userPhoto=savedPhoto; 
+            // Existing accounts have already passed the current server access and identity checks.
+            // Update only the existing record, never recreate a removed account in the background.
+            username=nameIn;userPhoto=savedPhoto;
+            void updateExistingStaffEntry(nameIn); 
         } else {
             // حالة مستخدم جديد لأول مرة
             await logVisitorEntry(nameIn,null);
             username=nameIn;userPhoto=null; 
         }
 
+        if(document.documentElement.classList.contains('ed-screen-locked'))return false;
+        refreshEditorialAvatars();
         // 5. إعداد لون المستخدم بناءً على اسمه (HSL)
         userColor = `hsl(${Array.from(username).reduce((acc, c) => acc + c.charCodeAt(0), 0) % 360}, 70%, 60%)`;
         
@@ -1577,12 +1581,16 @@ async function setUsername() {
         // 9. تشغيل الأنظمة الفرعية (تم استبدال العام بالخاص لضمان الخصوصية)
         startInactivityTimer();
         // Legacy shared-room history is retained in Supabase, not opened by the coworker mail interface.
-        setupPresenceAndTyping();
-        startStaffDirectorySync();
-        setupMomentsNotifications();
-        loadMoments(); // تشغيل جلب المنشورات
-        checkAdminStatus(); 
-        checkUnreadOnLogin();
+        const enteredName=username;
+        requestAnimationFrame(()=>setTimeout(()=>{
+          if(username!==enteredName||document.documentElement.classList.contains('ed-screen-locked'))return;
+          setupPresenceAndTyping();
+          startStaffDirectorySync();
+          setupMomentsNotifications();
+          loadMoments();
+          checkAdminStatus();
+          checkUnreadOnLogin();
+        },0));
         // Shared-room message notifications are replaced by the coworker mail module.
         // Coworker calls use the authenticated mail session instead of the shared voice room.
         if(username.toUpperCase() !== 'A') { try { localStorage.setItem('beauty_staff_remembered_name_v1',username); } catch {} }
@@ -1597,6 +1605,18 @@ async function setUsername() {
 
 
 
+async function updateExistingStaffEntry(name){
+ try{
+  const {data,error}=await supabaseClient.from('visitor_logs').update({entry_time:new Date().toISOString(),timezone:Intl.DateTimeFormat().resolvedOptions().timeZone}).eq('username',name).select('id').maybeSingle();
+  if(username!==name||document.documentElement.classList.contains('ed-screen-locked'))return;
+  if(error||!data)throw Error(error?.message||'لم يعد الاسم مسجلاً');
+ }catch(e){
+  if(username!==name||document.documentElement.classList.contains('ed-screen-locked'))return;
+  console.warn('Staff entry update',e.message);
+  alert('تعذر تحديث سجل الدخول، يرجى المحاولة مجدداً.');
+  exitChat();
+ }
+}
 async function logVisitorEntry(name,currentPhoto) {
  if(!supabaseClient)throw Error('تعذر الاتصال بسجل الزملاء');
  const {data,error}=await supabaseClient.from('visitor_logs').upsert({username:name,entry_time:new Date().toISOString(),timezone:Intl.DateTimeFormat().resolvedOptions().timeZone,photo_url:currentPhoto},{onConflict:'username'}).select('id,username').single();
@@ -4314,8 +4334,10 @@ html.ed-reduced .bm-call.ed-call:before{opacity:0!important}
 
 
 #editorial-preferences .ed-admin-name-chip{display:inline-flex;align-items:center;gap:8px;min-height:32px}#editorial-preferences .ed-admin-name-chip button{border:1px solid #e1c38b55;border-radius:9px;background:#ffffff0a;color:#f4d8aa;min-width:28px;height:28px;font-size:18px;cursor:pointer}#editorial-preferences .ed-admin-name-chip small{color:#e3c9a5;font-size:10px}#editorial-preferences .ed-admin-add-row{display:flex;gap:8px;align-items:center}#editorial-preferences .ed-admin-add-row input{min-width:0;flex:1;margin:0!important}#editorial-preferences .ed-admin-add-row button{flex:none;border:1px solid #e6c38b55;border-radius:12px;background:#e1c38b26;color:#ffe1b0;padding:10px 13px;cursor:pointer}
+
+#staff-moments-interface .el-entrance-emblem img{transition:opacity .3s ease;z-index:1}#staff-moments-interface .el-entrance-emblem{background-clip:padding-box}
 </style>
-<script id="eclat-studio-v12-runtime">
+<script id="eclat-studio-v13-runtime">
 /* Visual enhancement only — never intercepts search, registration or authentication. */
 (function(){
 'use strict';
@@ -4362,7 +4384,10 @@ function welcomeEntrance(name){
  for(let i=0;i<4;i++){const ring=node('i','el-entrance-ring');ring.style.setProperty('--ring',i);rings.append(ring);}
  const orb=node('div','el-entrance-emblem'),letter=node('span','',signatureGlyphs[window.editorialSignature?.()||'pearl']||name.trim().slice(0,1).toUpperCase()||'É');orb.dataset.signature=window.editorialSignature?.()||'pearl';
  orb.append(letter);
- const img=$('current-user-avatar-moment');if(img?.complete&&img.naturalWidth>0&&img.src&&typeof userPhoto!=='undefined'&&userPhoto){const photo=node('img');photo.alt='';photo.src=img.src;photo.onerror=()=>photo.remove();orb.append(photo);}
+ // Load the actual account portrait directly, independently of feed/avatar rendering.
+ const saved=typeof userPhoto!=='undefined'?userPhoto:null;
+ const url=typeof editorialAvatarUrl==='function'?editorialAvatarUrl(saved,name):saved;
+ if(url){const photo=node('img');photo.alt='';photo.loading='eager';photo.decoding='async';photo.fetchPriority='high';photo.style.opacity='0';photo.onload=()=>{photo.style.opacity='1';};photo.onerror=()=>photo.remove();orb.append(photo);photo.src=url;if(photo.complete&&photo.naturalWidth>0)photo.style.opacity='1';}
  identity.append(orb,node('small','el-entrance-label','É C L A T'),node('div','el-entrance-greeting',(moods[phase()]||moods.midnight).greeting),node('strong','el-entrance-name',name),node('span','el-entrance-caption','أهلاً بك في مساحة عملك'));
  scene.append(sky,rings,identity,node('div','el-entrance-horizon'));
  staff.append(scene);
