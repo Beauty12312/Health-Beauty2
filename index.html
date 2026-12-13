@@ -1520,10 +1520,10 @@ body { background-color: var(--bg-dark); color: var(--text-light); overflow-x: h
     
     <section id="staff-restricted-admin" hidden style="margin:14px 0;padding:14px;border:1px solid #806c46;border-radius:12px;background:#28231c">
 <div style="font-weight:800;color:#e2c58b;margin-bottom:8px">الدخول المحدود</div>
-<label style="display:flex;align-items:center;gap:10px"><input id="staff-restricted-switch" type="checkbox" onchange="setStaffRestrictedMode(this.checked)" disabled> السماح بالدخول للأسماء A و N و TEST فقط</label>
-<small id="staff-restricted-status" style="display:block;color:#ccc;margin-top:8px"></small>
+<label style="display:flex;align-items:center;gap:10px"><input id="staff-restricted-switch" type="checkbox" onchange="setStaffRestrictedMode(this.checked)" disabled> تفعيل الدخول المحدود</label>
+<small id="staff-restricted-status" style="display:block;color:#ccc;margin-top:8px"></small><h4 class="ed-admin-heading">الأسماء المسموح لها بالدخول المحدود</h4><div id="ed-admin-allowed" class="ed-admin-name-list"></div><small class="ed-admin-explainer">القائمة الحالية ثابتة في قواعد الدخول. عند إيقاف الوضع المحدود يعود الدخول المعتاد.</small><h4 class="ed-admin-heading">الأسماء المسجلة</h4><div id="ed-admin-registered"></div><small class="ed-admin-explainer">التسجيل لا يعني السماح بالدخول المحدود.</small>
 </section>
-<button class="btn-login" onclick="saveSettings()">حفظ الإعدادات</button>
+<section class="timer-control-group" id="ed-admin-video-slot"><h4 class="ed-admin-heading">المكالمات</h4><small class="ed-admin-explainer">التحكم بمكالمات الفيديو لجميع الأعضاء</small></section><button class="btn-login" onclick="saveSettings()">حفظ الإعدادات</button>
     <button class="btn-login btn-danger" onclick="deleteAllMessages()">🗑️ حذف كل الرسائل</button>
     <button class="btn-login" style="background: #333; color: #ccc; margin-top: 10px;" onclick="closeSettings()">إلغاء</button>
 </div>
@@ -1857,7 +1857,17 @@ function enterChatMode() {
 const STAFF_ALLOWED_NAMES=new Set(['A','N','TEST']);
 async function getStaffRestrictedMode(){const {data,error}=await supabaseClient.from('beauty_staff_access_mode').select('restricted').eq('id',1).single();if(error||!data)throw Error('تعذر التحقق من حالة الدخول');return data.restricted===true;}
 async function requireStaffEntry(name){if(await getStaffRestrictedMode()&&!STAFF_ALLOWED_NAMES.has(name))throw Error('الدخول متوقف مؤقتاً لهذا الاسم');}
-async function refreshRestrictedAdminUI(){const panel=document.getElementById('staff-restricted-admin'),sw=document.getElementById('staff-restricted-switch'),status=document.getElementById('staff-restricted-status');if(!panel)return;panel.hidden=true;sw.disabled=true;try{if(username!=='A'||!await window.isVerifiedBeautyAdmin?.())return;panel.hidden=false;sw.checked=await getStaffRestrictedMode();status.textContent=sw.checked?'مفعّل · الأسماء الثلاثة فقط':'متوقف · الدخول متاح للجميع';sw.disabled=false;}catch(e){status.textContent=e.message;}}
+async function renderAdminAccessDirectory(){
+ if(username!=='A'||!await window.isVerifiedBeautyAdmin?.())return;
+ const allowed=document.getElementById('ed-admin-allowed'),registered=document.getElementById('ed-admin-registered');if(!allowed||!registered)return;
+ const chip=name=>{const el=document.createElement('span');el.className='ed-admin-name-chip';el.textContent=name;return el;};
+ allowed.replaceChildren(...Array.from(STAFF_ALLOWED_NAMES,chip));
+ registered.textContent='جاري التحميل…';
+ const {data,error}=await supabaseClient.from('visitor_logs').select('username').order('username');
+ if(error){registered.textContent='تعذر تحميل الأسماء';return;}if(username!=='A'||document.documentElement.classList.contains('ed-screen-locked'))return;
+ registered.replaceChildren(...Array.from(new Set((data||[]).map(x=>x.username).filter(Boolean)),chip));if(!data?.length)registered.textContent='لا توجد أسماء مسجلة';
+}
+async function refreshRestrictedAdminUI(){const panel=document.getElementById('staff-restricted-admin'),sw=document.getElementById('staff-restricted-switch'),status=document.getElementById('staff-restricted-status');if(!panel)return;panel.hidden=true;sw.disabled=true;try{if(username!=='A'||!await window.isVerifiedBeautyAdmin?.())return;panel.hidden=false;sw.checked=await getStaffRestrictedMode();status.textContent=sw.checked?'مفعّل · الأسماء الثلاثة فقط':'متوقف · الدخول متاح للجميع';sw.disabled=false;await renderAdminAccessDirectory();}catch(e){status.textContent=e.message;}}
 async function setStaffRestrictedMode(value){const sw=document.getElementById('staff-restricted-switch'),status=document.getElementById('staff-restricted-status');sw.disabled=true;try{if(username!=='A'||!await window.isVerifiedBeautyAdmin?.())throw Error('هذا الخيار خاص بالمدير A');const {data,error}=await supabaseClient.from('beauty_staff_access_mode').update({restricted:!!value}).eq('id',1).select('restricted').single();if(error||!data)throw Error(error?.message||'لم يتم الحفظ');status.textContent=data.restricted?'مفعّل · الأسماء الثلاثة فقط':'متوقف · الدخول متاح للجميع';}catch(e){alert(e.message);}finally{await refreshRestrictedAdminUI();}}
 async function setUsername() {
     const nameIn = document.getElementById('username-input').value.trim().normalize('NFKC');
@@ -1866,13 +1876,8 @@ async function setUsername() {
     const currentTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
     try {
-        await requireStaffEntry(nameIn);
-        // 1. البحث عن المستخدم في سجل الزوار
-        const { data: existingUser, error: searchError } = await supabaseClient
-            .from('visitor_logs')
-            .select('*')
-            .eq('username', nameIn)
-            .maybeSingle();
+        const [,lookup]=await Promise.all([requireStaffEntry(nameIn),supabaseClient.from('visitor_logs').select('photo_url,timezone').eq('username',nameIn).maybeSingle()]);
+        const {data:existingUser,error:searchError}=lookup;
         if(searchError)throw searchError;
 
         if (existingUser) {
@@ -1989,7 +1994,7 @@ function staffEntryAgo(date) {
     return mins<60?fmt.format(-mins,'minute'):mins<1440?fmt.format(-Math.floor(mins/60),'hour'):fmt.format(-Math.floor(mins/1440),'day');
 }
 async function openVisitorLog() {
-    if (!supabaseClient) return;
+    if (!supabaseClient||username!=='A'||!await window.isVerifiedBeautyAdmin?.()) return;
     document.getElementById('visitor-log-modal').style.display = 'flex';
     const tableBody = document.getElementById('visitor-log-table');
     tableBody.innerHTML = '';
@@ -3122,11 +3127,12 @@ function populateSettingsUI() {
 
 }
 
-function closeSettings() { document.getElementById('settings-modal').style.display = 'none'; }
+function closeSettings() { if(window.closeEditorialAdminSettings?.())return;document.getElementById('settings-modal').style.display='none'; }
 
 
 
 async function saveSettings() {
+    if(username!=='A'||!await window.isVerifiedBeautyAdmin?.())return alert('هذا الخيار للمدير المعتمد فقط');
     try {
         // جلب القيم من واجهة المستخدم
         const nt = parseInt(document.getElementById('timer-setting').value) || 7;
@@ -3140,7 +3146,7 @@ async function saveSettings() {
         if(!supabaseClient) throw new Error("لا يوجد اتصال بقاعدة البيانات");
 
         // تحويل الزر لحالة التحميل
-        const saveBtn = document.querySelector("#settings-modal .btn-login:last-of-type");
+        const saveBtn = document.querySelector('#settings-modal [onclick="saveSettings()"]');
         const originalText = saveBtn.innerText;
         saveBtn.innerText = "جاري الحفظ والبث الفوري...";
         saveBtn.disabled = true;
@@ -3170,7 +3176,7 @@ async function saveSettings() {
         console.error("خطأ في الحفظ:", err);
         alert("❌ فشل الحفظ: تأكد من تفعيل Publication في SQL Editor.");
     } finally {
-        const saveBtn = document.querySelector("#settings-modal .btn-login:last-of-type");
+        const saveBtn = document.querySelector('#settings-modal [onclick="saveSettings()"]');
         if(saveBtn) {
             saveBtn.innerText = "حفظ الإعدادات";
             saveBtn.disabled = false;
@@ -5222,10 +5228,7 @@ async function refreshStoriesUI() {
 
 
 // تشغيل التحديث كل 5 ثوانٍ لضمان دقة الحالات
-setInterval(refreshStoriesUI, 5000);
-
-// تشغيل التحديث كل 5 ثوانٍ لضمان دقة الحالات
-setInterval(refreshStoriesUI, 5000);
+setInterval(()=>{if(username&&!document.hidden)refreshStoriesUI();},5000);
 
 function stopPulse(element) {
     // إزالة كلاس النبض فور النقر
@@ -5344,6 +5347,7 @@ async function checkAdminStatus() {
 
 // 2. إضافة أدمن جديد (تخزين أبدي في SQL)
 async function addNewAdmin() {
+ if(username!=='A'||!await window.isVerifiedBeautyAdmin?.())return;
     const name = document.getElementById('new-admin-name').value.trim();
     if (!name) return;
     if (confirm(`هل أنت متأكد من منح ${name} صلاحيات الإدارة الكاملة؟`)) {
@@ -5367,6 +5371,7 @@ function updateAdminsUI() {
 }
 
 async function removeAdminRole(name) {
+ if(username!=='A'||!await window.isVerifiedBeautyAdmin?.())return;
     if (confirm(`سحب الصلاحيات من ${name}؟`)) {
         await supabaseClient.from('admin_list').delete().eq('admin_name', name);
         checkAdminStatus();
@@ -5983,8 +5988,8 @@ function openStaffAccountMenu(){
  function refresh(){const count=document.getElementById('staff-online-count');if(count)count.textContent='● '+bubbles.children.length+' متصلين';}
  new MutationObserver(refresh).observe(bubbles,{childList:true});refresh();})();
 </script>
-<script src="./coworker-mail.js?v=33"></script>
-<script id="editorial-workspace-v6">
+<script src="./coworker-mail.js?v=34"></script>
+<script id="editorial-workspace-v7">
 /* Workspace privacy and appearance. No changes to magazine content or entry gate. */
 (function(){
 'use strict';
@@ -6009,7 +6014,7 @@ function clearLocalSession(){
 }
 function lock(reason='idle'){
  if(locked||!active())return;
- locked=true;clearTimers();showMagazine();
+ locked=true;clearTimers();restoreAdminPanel();showMagazine();
  try{if(typeof clearStaffRememberedName==='function')clearStaffRememberedName();}catch{}
  try{clearTimeout(inactivityTimer);}catch{}
  try{if(typeof presenceChannel!=='undefined'&&presenceChannel)presenceChannel.unsubscribe();}catch{}
@@ -6081,21 +6086,40 @@ function applyTheme(){
 }
 window.editorialSignature=()=>['pearl','moon','rose','butterfly','diamond','aurora'].includes(settings.signature)?settings.signature:'pearl';
 window.editorialVisualPhase=()=>settings.theme==='auto'?editorialPhase():editorialPalettes[settings.theme]?settings.theme:editorialPhase();
+let adminPanelHome=null;
+function restoreAdminPanel(){
+ const modal=$('settings-modal');
+ if(modal&&adminPanelHome){modal.style.display='none';modal.classList.remove('ed-admin-inline');const {parent,next}=adminPanelHome;if(next?.parentNode===parent)parent.insertBefore(modal,next);else parent.append(modal);adminPanelHome=null;}
+}
+function closePreferences(p){restoreAdminPanel();p?.remove();}
+async function mountAdminPreferences(p){
+ const name=String(typeof username==='undefined'?'':username);
+ if(name!=='A'||!await window.isVerifiedBeautyAdmin?.()||!p.isConnected||locked||String(username)!==name)return;
+ const slot=p.querySelector('#ed-admin-slot'),modal=$('settings-modal');if(!slot||!modal)return;
+ const panel=document.createElement('details');panel.className='ed-admin-details';
+ const summary=document.createElement('summary');const icon=document.createElement('span');icon.className='ed-admin-shield';icon.textContent='♜';
+ const text=document.createElement('span');const title=document.createElement('b');title.textContent='إعدادات الإدارة';const sub=document.createElement('small');sub.textContent='المدير فقط · الصلاحيات والتحكم بالموقع';text.append(title,sub);summary.append(icon,text);panel.append(summary);slot.append(panel);
+ adminPanelHome={parent:modal.parentNode,next:modal.nextSibling};panel.append(modal);modal.classList.add('ed-admin-inline');modal.style.display='none';
+ panel.addEventListener('toggle',async()=>{if(!panel.open){modal.style.display='none';return;}if(locked||!p.isConnected||!await window.isVerifiedBeautyAdmin?.()||!panel.open){panel.open=false;modal.style.display='none';return;}
+  modal.style.display='flex';if(typeof populateSettingsUI==='function')populateSettingsUI();if(typeof checkAdminStatus==='function')await checkAdminStatus();
+ });
+}
+window.closeEditorialAdminSettings=()=>{const panel=$('settings-modal')?.closest('.ed-admin-details');if(panel){panel.open=false;return true;}return false;};
 function openPreferences(){
- if(locked||!active())return;settings=read();$('editorial-preferences')?.remove();
+ if(locked||!active()||!username)return;settings=read();closePreferences($('editorial-preferences'));
  const p=document.createElement('section');p.id='editorial-preferences';p.innerHTML='<header><button data-action="close" aria-label="رجوع">‹</button><b>الإعدادات</b></header><main><h3>حماية الشاشة</h3><label><span>القفل عند عدم الاستخدام<small>العودة إلى المجلة عند انتهاء المدة</small></span><select data-key="idle"><option value="10">10 ثوانٍ</option><option value="30">30 ثانية</option><option value="60">دقيقة</option><option value="120">دقيقتان</option><option value="300">5 دقائق</option><option value="0">إيقاف</option></select></label><label><span>الحماية عند مغادرة الصفحة<small>تنهي الجلسة والمكالمات عند الانتقال إلى تطبيق آخر</small></span><input type="checkbox" data-key="background"></label><button class="ed-row" data-action="lock" style="width:100%">العودة للمجلة وقفل الجلسة</button><h3>المظهر</h3><label><span>الأجواء</span><select data-key="theme"><option value="auto">تلقائي حسب الوقت</option><option value="twilight">الشفق</option><option value="dawn">الفجر</option><option value="emerald">الزمرد</option><option value="midnight">منتصف الليل</option></select></label><label><span>بصمتك الضوئية<small>تظهر في هويتك على هذا الجهاز</small></span><select data-key="signature"><option value="pearl">اللؤلؤة</option><option value="moon">القمر</option><option value="rose">الوردة</option><option value="butterfly">الفراشة</option><option value="diamond">الألماس</option><option value="aurora">الشفق</option></select></label><label><span>تقليل الحركة</span><input type="checkbox" data-key="quiet"></label><label><span>تنبيه حضور الزملاء</span><input type="checkbox" data-key="arrival"></label><h3>الحساب</h3><button class="ed-row" data-action="profile" style="width:100%">الملف الشخصي والحالة</button><div id="ed-admin-slot"></div></main>';
  document.body.append(p);applyTheme();
  for(const el of p.querySelectorAll('[data-key]')){const k=el.dataset.key;if(el.type==='checkbox')el.checked=!!settings[k];else el.value=String(settings[k]);}
  p.addEventListener('change',e=>{const k=e.target.dataset.key;if(!k)return;settings[k]=e.target.type==='checkbox'?e.target.checked:k==='idle'?Number(e.target.value):e.target.value;if(k==='theme')settings.themeChosen=true;store();applyTheme();activity();});
- p.addEventListener('click',e=>{const a=e.target.closest('[data-action]')?.dataset.action;if(a==='close')p.remove();if(a==='lock')lock('manual');if(a==='profile'){p.remove();if(typeof openAvatarModal==='function')openAvatarModal(username,userPhoto||'');}if(a==='admin'){p.remove();window.checkSettingsAccess?.();}});
- Promise.resolve(window.isVerifiedBeautyAdmin?.()).then(ok=>{if(!ok||!p.isConnected||locked)return;const b=document.createElement('button');b.className='ed-row';b.style.width='100%';b.dataset.action='admin';b.textContent='إدارة مساحة العمل';p.querySelector('#ed-admin-slot')?.append(b);}).catch(()=>{});
+ p.addEventListener('click',e=>{const a=e.target.closest('[data-action]')?.dataset.action;if(a==='close')closePreferences(p);if(a==='lock')lock('manual');if(a==='profile'){closePreferences(p);if(typeof openAvatarModal==='function')openAvatarModal(username,userPhoto||'');}if(a==='admin'){const panel=p.querySelector('.ed-admin-details');if(panel)panel.open=true;}});
+ mountAdminPreferences(p).catch(()=>{});
 }
 window.openEditorialPreferences=openPreferences;
 const originalAdminSettings=window.checkSettingsAccess;
 window.checkSettingsAccess=async function(){
  if(locked||!active())return;
  try{if(!await window.isVerifiedBeautyAdmin?.()){openPreferences();return;}
- if(typeof originalAdminSettings==='function')originalAdminSettings.apply(this,arguments);
+ openPreferences();
  }catch{openPreferences();}
 };
 function arrival(){
@@ -6113,7 +6137,7 @@ setInterval(()=>{const nowActive=active();if(nowActive&&!wasActive&&!locked){set
 })();
 
 </script>
-<style id="eclat-studio-v10">
+<style id="eclat-studio-v12">
 
 /* Editorial visual layer: only authenticated workspace surfaces. */
 html body #staff-moments-interface,html body #bm-root{--el-gold:#f4c995;--el-line:#d7b58b40;color:#fff0dc!important;isolation:isolate;overflow:hidden!important;background:radial-gradient(ellipse at 0 8%,#6d3c6066,transparent 44%),radial-gradient(ellipse at 100% 60%,#265b5655,transparent 50%),radial-gradient(ellipse at 70% 0,var(--ed-ambient,#382c3c),transparent 50%),#10121b!important}
@@ -6445,8 +6469,41 @@ html.ed-reduced .el-typing-orb,html.ed-reduced .el-sky-star,html.ed-reduced .el-
 html.ed-reduced #bm-root .el-gift-spark{animation:none!important}
 @media(prefers-reduced-motion:reduce){#bm-root .el-gift-spark{animation:none!important}}
 
+/* Administration in the last expandable settings section. */
+#editorial-preferences #ed-admin-slot:empty{display:none}
+#editorial-preferences .ed-admin-details{margin:24px 0 16px;border:1px solid #e4ca9870;border-radius:22px;background:linear-gradient(145deg,#cfa96e16,#ffffff06);overflow:hidden}
+#editorial-preferences .ed-admin-details summary{display:flex;align-items:center;gap:12px;padding:16px;cursor:pointer;list-style:none;color:#ffe1b0}
+#editorial-preferences .ed-admin-details summary::-webkit-details-marker{display:none}
+#editorial-preferences .ed-admin-details summary:after{content:'⌄';margin-inline-start:auto;color:#e8c998;font-size:22px}
+#editorial-preferences .ed-admin-details[open] summary:after{transform:rotate(180deg)}
+#editorial-preferences .ed-admin-shield{display:grid;place-items:center;width:42px;height:42px;border-radius:15px;background:#ebc7991c;border:1px solid #e6c38b55;font-size:23px;box-shadow:0 0 15px #e6c38b14}
+#editorial-preferences .ed-admin-details summary b{display:block;font-size:15px}
+#editorial-preferences .ed-admin-details summary small{display:block;font-size:11px;margin-top:5px;color:#d4c7bb}
+html body #editorial-preferences #settings-modal.ed-admin-inline{position:static!important;inset:auto!important;width:100%!important;height:auto!important;max-height:none!important;overflow:visible!important;z-index:auto!important;padding:0!important;background:transparent!important;backdrop-filter:none!important;box-sizing:border-box}
+html body #editorial-preferences #settings-modal.ed-admin-inline .modal-box{position:static!important;width:100%!important;max-width:none!important;height:auto!important;max-height:none!important;overflow:visible!important;margin:0!important;padding:12px!important;border:0!important;border-top:1px solid #e6c38b30!important;border-radius:0!important;box-shadow:none!important;background:transparent!important;box-sizing:border-box;text-align:start!important}
+#editorial-preferences #settings-modal.ed-admin-inline .modal-box>h3{display:none}
+#editorial-preferences #settings-modal.ed-admin-inline .decoy-input{display:block;width:100%!important;box-sizing:border-box;background:#172031!important;color:#f6eadf!important;border:1px solid #e2c39a35!important;border-radius:12px!important;margin:8px 0 14px!important;padding:11px!important}
+#editorial-preferences #settings-modal.ed-admin-inline .timer-control-group{margin:12px 0!important;padding:12px!important;border:1px solid #ffffff20!important;border-radius:15px!important;background:#ffffff08!important}
+#editorial-preferences #settings-modal.ed-admin-inline .btn-login{margin:8px 0!important;border-radius:13px!important;min-height:42px;width:100%}
+#editorial-preferences .ed-admin-heading{font-size:13px;color:#f4d5a5;margin:20px 0 9px}
+#editorial-preferences .ed-admin-name-list{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+#editorial-preferences .ed-admin-name-chip{border-radius:10px;padding:6px 12px;background:#c9b48a19;border:1px solid #c9b48a48;color:#f4d8aa;font-size:12px;overflow-wrap:anywhere}
+#editorial-preferences .ed-admin-explainer{display:block;color:#d8c9cb;font-size:11px;line-height:1.8;margin:7px 0}
+#editorial-preferences #ed-admin-registered{max-height:170px;overflow:auto;display:flex;flex-wrap:wrap;gap:6px}
+#editorial-preferences #settings-modal.ed-admin-inline #staff-restricted-admin[hidden]{display:none!important}
+html body #visitor-log-modal{z-index:300020!important}
+
+.bm-call.ed-call .ed-call-face{position:relative;overflow:hidden}
+.bm-call.ed-call .ed-call-face img{width:100%;height:100%;object-fit:cover;border-radius:50%;position:absolute;inset:0}
+.bm-call.ed-call{--ed-voice-level:0}
+.bm-call.ed-call:before{content:'';position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 35%,#c4a9fa44,transparent 65%);opacity:var(--ed-voice-level);transition:opacity .12s}
+.bm-call.ed-call .ed-call-orb i{transition:transform .12s,opacity .12s;opacity:calc(.35 + var(--ed-level,0)*.5);box-shadow:0 0 calc(8px + var(--ed-level,0)*20px) #d0b8ff55}
+.bm-call.ed-call.ed-speaking video{border-color:#c4e4d6!important;box-shadow:0 0 calc(8px + var(--ed-voice-level)*20px) #b3e4d455}
+html.ed-reduced .bm-call.ed-call:before{opacity:0!important}
+@media(prefers-reduced-motion:reduce){.bm-call.ed-call:before{opacity:0!important}.bm-call.ed-call .ed-call-orb i{transform:none!important}}
+
 </style>
-<script id="eclat-studio-v11-runtime">
+<script id="eclat-studio-v12-runtime">
 /* Visual enhancement only — never intercepts search, registration or authentication. */
 (function(){
 'use strict';
@@ -6497,7 +6554,7 @@ function welcomeEntrance(name){
  identity.append(orb,node('small','el-entrance-label','É C L A T'),node('div','el-entrance-greeting',(moods[phase()]||moods.midnight).greeting),node('strong','el-entrance-name',name),node('span','el-entrance-caption','أهلاً بك في مساحة عملك'));
  scene.append(sky,rings,identity,node('div','el-entrance-horizon'));
  staff.append(scene);
- const remove=()=>scene.remove();setTimeout(()=>scene.classList.add('el-entrance-depart'),2050);setTimeout(remove,2700);
+ const remove=()=>scene.remove();setTimeout(()=>scene.classList.add('el-entrance-depart'),3400);setTimeout(remove,4000);
  scene.addEventListener('click',remove,{once:true});
 }
 const signatureGlyphs={pearl:'◉',moon:'☾',rose:'❋',butterfly:'🦋',diamond:'◇',aurora:'✧'};
