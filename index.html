@@ -4596,25 +4596,38 @@ function updateNotifyBadgeUI() {
 
 
 function showNotificationDropdown(comments) {
-    comments=comments.slice(0,5);
+    if(!username||document.documentElement.classList.contains('ed-screen-locked'))return;
+    if(document.getElementById('staff-moments-interface')?.style.display!=='flex')return;
+    comments=Array.isArray(comments)?comments.slice(0,5):[];
     document.getElementById('notif-dropdown')?.remove();
-    const dropdown=document.createElement('div');
-    dropdown.id='notif-dropdown'; dropdown.className='staff-notifications';
-    const title=document.createElement('h3');title.textContent='🔔 التنبيهات الواردة';dropdown.append(title);
-    if(!comments.length){const p=document.createElement('p');p.textContent='لا توجد تعليقات أو ردود';dropdown.append(p);}
-    for(const c of comments) {
-        const item=document.createElement('button');item.type='button';item.className='staff-notif-row'+(c.isActuallyNew?' new':'');
-        const avatar=document.createElement('img');avatar.src=c.avatar?.startsWith('https://')?c.avatar:'https://ui-avatars.com/api/?name='+encodeURIComponent(c.user||'User');avatar.alt='';
-        const body=document.createElement('div');
-        const name=document.createElement('b');name.textContent=c.user||'';
-        const content=document.createElement('p');content.textContent=(c.reply_to?.user===username?'رد على تعليقك: ':'علّق: ')+(c.text||'');
-        body.append(name,content);item.append(avatar,body);dropdown.append(item);
+    const n=(tag,cls,text)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(text!==undefined)el.textContent=text;return el;};
+    const dropdown=n('section','staff-notifications el-notification-center');dropdown.id='notif-dropdown';dropdown.setAttribute('role','dialog');dropdown.setAttribute('aria-label','الإشعارات');
+    const phase=window.editorialVisualPhase?.();if(phase)dropdown.dataset.elPhase=phase;
+    const staff=document.getElementById('staff-moments-interface');
+    if(staff)for(const prop of ['--el-base','--el-accent','--ed-ambient','--ed-secondary']){const v=staff.style.getPropertyValue(prop);if(v)dropdown.style.setProperty(prop,v);}
+    const header=n('header','el-notif-header'),symbol=n('div','el-notif-symbol');
+    symbol.setAttribute('aria-hidden','true');symbol.innerHTML='<svg viewBox="0 0 32 32"><path d="M7 21c3-3 3-6 3-10a6 6 0 0 1 12 0c0 4 0 7 3 10l1 2H6zM13 26a3 3 0 0 0 6 0M16 2v2M3 9l3 2M29 9l-3 2"/><path d="M25 2v6M22 5h6"/></svg>';
+    const heading=n('div','el-notif-heading'),fresh=comments.filter(c=>c.isActuallyNew).length;
+    heading.append(n('small','','ÉCLAT · ACTIVITY'),n('h3','','نبض الإشعارات'),n('p','',fresh?'لديك '+fresh+' من التنبيهات الجديدة':'آخر تفاعلات زملائك'));
+    const close=n('button','el-notif-x','×');close.type='button';close.setAttribute('aria-label','إغلاق الإشعارات');close.onclick=()=>dropdown.remove();header.append(symbol,heading,close);dropdown.append(header);
+    const list=n('div','el-notif-list');
+    if(!comments.length){const empty=n('div','el-notif-empty');empty.append(n('i','','✧'),n('strong','','كل شيء هادئ الآن'),n('span','','ستظهر هنا تفاعلات زملائك الجديدة.'));list.append(empty);}
+    let dayKey='',track=null;
+    for(const c of comments){
+        const date=new Date(c.created_at||c.time||''),valid=!Number.isNaN(date.getTime()),key=valid?date.toDateString():'earlier';
+        if(key!==dayKey){dayKey=key;const day=valid?(key===new Date().toDateString()?'اليوم':date.toLocaleDateString('ar-EG',{weekday:'long',day:'numeric',month:'long'})):'سابقاً';list.append(n('div','el-notif-day',day));track=n('div','el-notif-track');list.append(track);}
+        const item=n('button','staff-notif-row el-notif-item'+(c.isActuallyNew?' new':''));item.type='button';
+        const avatar=n('img');avatar.src=typeof c.avatar==='string'&&c.avatar.startsWith('https://')?c.avatar:'https://ui-avatars.com/api/?name='+encodeURIComponent(c.user||'User');avatar.alt='';avatar.loading='lazy';
+        const body=n('div','el-notif-body'),meta=n('div','el-notif-meta');
+        meta.append(n('b','',String(c.user||'زميل')));
+        if(valid){const time=n('time','',date.toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'}));time.dateTime=date.toISOString();meta.append(time);}
+        body.append(meta,n('span','el-notif-kind',c.reply_to?.user===username?'رد على تعليقك':'تعليق على يومياتك'),n('p','',String(c.text||'')));
+        item.append(avatar,body);if(c.isActuallyNew)item.append(n('span','el-notif-new','جديد'));track.append(item);
         item.onclick=()=>{dropdown.remove();const target=document.getElementById('comment-'+c.momentId+'-'+c.index);if(target){target.scrollIntoView({behavior:'smooth',block:'center'});target.classList.add('new-comment-highlight');setTimeout(()=>target.classList.remove('new-comment-highlight'),2000);}else goToMoment(c.momentId);};
     }
-    const close=document.createElement('button');close.type='button';close.className='staff-notif-close';close.textContent='إغلاق';close.onclick=()=>dropdown.remove();dropdown.append(close);document.body.append(dropdown);
+    dropdown.append(list);const footer=n('footer','el-notif-footer'),done=n('button','staff-notif-close','تم');done.type='button';done.onclick=()=>dropdown.remove();footer.append(done);dropdown.append(footer);
+    dropdown.addEventListener('keydown',e=>{if(e.key==='Escape')dropdown.remove();});document.body.append(dropdown);
 }
-
-
 
 // دالة للانتقال للمنشور عند الضغط على التنبيه
 function goToMoment(id) {
@@ -5734,7 +5747,7 @@ setInterval(function() {
 <button type="button" class="active" onclick="document.getElementById('moments-scroll-container').scrollTo({top:0,behavior:'smooth'});setStaffNavActive(this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-8 9 8v11h-6v-7H9v7H3z"/></svg><span>اليوميات</span></button>
 <button type="button" id="staff-colleagues-button" onclick="toggleVisitorsSidebar()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="7" r="3"/><path d="M3 21v-3a7 7 0 0 1 14 0v3M17 4a3 3 0 0 1 0 6M21 21v-3a6 6 0 0 0-3-5"/></svg><span>الزملاء</span></button>
 <button type="button" id="msg-btn-main" title="بريد زملاء العمل" onclick="openCoworkerMail()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11a9 9 0 0 1-9 9 10 10 0 0 1-4-.9L3 21l1.5-5A9 9 0 1 1 21 11Z"/></svg><span>الرسائل</span><span class="neon-badge" id="msg-badge" style="display:none">0</span></button>
-<button type="button" id="bell-btn-main" title="التنبيهات" aria-label="التنبيهات" onclick="handleNotificationClick()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><span>التنبيهات</span><span class="neon-badge" id="notify-badge" style="display:none">0</span></button>
+<button type="button" id="bell-btn-main" title="التنبيهات" aria-label="التنبيهات" onclick="handleNotificationClick()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/><path d="M20 2v4m-2-2h4"/></svg><span>التنبيهات</span><span class="neon-badge" id="notify-badge" style="display:none">0</span></button>
 <button type="button" onclick="openStaffAccountMenu()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4 22v-3a8 8 0 0 1 16 0v3"/></svg><span>حسابي</span></button>
 </nav>
 <div style="flex: 1; overflow-y: auto; width: 100%; max-width: 600px; margin: 0 auto; background: #121212;" id="moments-scroll-container">
@@ -6032,7 +6045,7 @@ setInterval(()=>{const nowActive=active();if(nowActive&&!wasActive&&!locked){set
 })();
 
 </script>
-<style id="eclat-studio-v3">
+<style id="eclat-studio-v4">
 
 /* Editorial visual layer: only authenticated workspace surfaces. */
 html body #staff-moments-interface,html body #bm-root{--el-gold:#f4c995;--el-line:#d7b58b40;color:#fff0dc!important;isolation:isolate;overflow:hidden!important;background:radial-gradient(ellipse at 0 8%,#6d3c6066,transparent 44%),radial-gradient(ellipse at 100% 60%,#265b5655,transparent 50%),radial-gradient(ellipse at 70% 0,var(--ed-ambient,#382c3c),transparent 50%),#10121b!important}
@@ -6158,6 +6171,47 @@ html.ed-reduced .el-celestial-globe,html.ed-reduced .el-celestial-spark{animatio
 @keyframes el-scene-in{from{opacity:0}to{opacity:1}}@keyframes el-scene-out{to{opacity:0;filter:blur(8px)}}@keyframes el-star-form{from{transform:translate(calc(var(--x)*3.6),calc(var(--y)*3.6));opacity:0}40%{opacity:1}to{transform:translate(var(--x),var(--y));opacity:.65}}@keyframes el-ring-form{from{transform:rotate(calc(var(--ring)*45deg)) scale(1.8,.2);opacity:0}to{transform:rotate(calc(var(--ring)*45deg)) scale(1,.53);opacity:.7}}@keyframes el-emblem-in{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:scale(1)}}@keyframes el-text-in{from{opacity:0;transform:translateY(12px);filter:blur(5px)}to{opacity:1;transform:translateY(0);filter:blur(0)}}
 html.ed-reduced #staff-moments-interface .el-entrance,html.ed-screen-locked #staff-moments-interface .el-entrance{display:none!important}
 @media(prefers-reduced-motion:reduce){#staff-moments-interface .el-entrance{display:none!important}}
+
+/* Constellation notifications: same real activity, redesigned presentation. */
+#staff-moments-interface #bell-btn-main,#bm-root .bm-bottom-nav button:has([data-badge-source="notify-badge"]){isolation:isolate}
+#staff-moments-interface #bell-btn-main svg,#bm-root .bm-bottom-nav button:has([data-badge-source="notify-badge"]) svg{filter:drop-shadow(0 0 5px #e8c4ff40);transition:filter .25s,transform .25s}
+#staff-moments-interface #bell-btn-main.pulse-active,#bm-root .bm-bottom-nav button:has([data-badge-source="notify-badge"]:not([hidden])){background:radial-gradient(ellipse at 50% 20%,#e7bbff35,#b9b1ff0c)!important;border-color:#e6c0ff66!important;color:#ffe4fb!important}
+#staff-moments-interface #bell-btn-main.pulse-active svg,#bm-root .bm-bottom-nav button:has([data-badge-source="notify-badge"]:not([hidden])) svg{filter:drop-shadow(0 0 7px #e7c7ff);animation:el-bell-glow 2.8s ease-in-out 3!important}
+#staff-moments-interface #notify-badge,#bm-root [data-badge-source="notify-badge"]{background:linear-gradient(140deg,#ffe8cf,#c4a0ef)!important;color:#2b213f!important;border:1px solid #fff4df99!important;box-shadow:0 0 9px #d7b3fa66!important;animation:none!important;font-variant-numeric:tabular-nums}
+html body #notif-dropdown.el-notification-center{--nf-accent:var(--el-shine,#e8c4f5);box-sizing:border-box;display:flex;flex-direction:column;gap:0;direction:rtl;position:fixed!important;top:calc(12px + env(safe-area-inset-top))!important;bottom:calc(12px + env(safe-area-inset-bottom));left:50%!important;transform:translateX(-50%);width:min(calc(100% - 24px),480px)!important;max-height:none!important;padding:0!important;overflow:hidden!important;background:radial-gradient(ellipse at 8% 0,var(--el-sky1,#51416b),transparent 48%),linear-gradient(150deg,var(--el-surface,#2c2943),var(--el-base,#141b29))!important;border:1px solid #dec8ee55!important;border-radius:30px!important;box-shadow:0 22px 80px #050714b0!important;animation:el-notif-in .35s ease both}
+#notif-dropdown .el-notif-header{position:relative;flex:none;display:flex;align-items:center;gap:13px;padding:23px 18px 18px;overflow:hidden;border-bottom:1px solid #ffffff1b}
+#notif-dropdown .el-notif-symbol{position:relative;flex:none;display:grid;place-items:center;width:58px;height:58px;border-radius:21px;border:1px solid #eed3ff77;background:radial-gradient(circle at 30% 10%,#fff0d64a,#bda1f224);color:#ffe8f7;box-shadow:0 0 24px #d3b0fa38,inset 0 1px #ffffff30}
+#notif-dropdown .el-notif-symbol svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
+#notif-dropdown .el-notif-heading{flex:1;min-width:0}#notif-dropdown .el-notif-heading small{font:9px Georgia,serif;letter-spacing:2px;color:var(--nf-accent)}
+#notif-dropdown .el-notif-heading h3{padding:0!important;margin:5px 0!important;text-align:right!important;color:#fff1e7!important;font-size:22px!important}
+#notif-dropdown .el-notif-heading p{font-size:12px;color:#d1c5dc;margin:0}
+#notif-dropdown .el-notif-x{background:#ffffff0c;border:1px solid #ffffff28;border-radius:13px;width:35px;height:35px;display:grid;place-items:center;color:#fff0e8;font-size:22px;cursor:pointer}
+#notif-dropdown .el-notif-list{flex:1;min-height:0;overflow:auto;padding:14px 17px 20px;overscroll-behavior:contain}
+#notif-dropdown .el-notif-day{display:flex;align-items:center;gap:10px;color:#d9c4dc;font-size:12px;margin:15px 0 9px}
+#notif-dropdown .el-notif-day:after{content:'';height:1px;flex:1;background:linear-gradient(90deg,transparent,#e5c8ff44)}
+#notif-dropdown .el-notif-track{position:relative;padding-inline-start:20px}
+#notif-dropdown .el-notif-track:before{content:'';position:absolute;inset-inline-start:6px;top:22px;bottom:22px;width:1px;background:linear-gradient(var(--nf-accent),#e3c8f022)}
+#notif-dropdown .staff-notif-row.el-notif-item{position:relative;display:flex;align-items:center;gap:12px;text-align:right;padding:14px 10px!important;margin:9px 0!important;border:1px solid #e1c8f027!important;border-radius:18px!important;background:linear-gradient(140deg,#ffffff0b,#ffffff04)!important;min-height:76px;color:#fff5ed!important;box-sizing:border-box;cursor:pointer}
+#notif-dropdown .el-notif-item:before{content:'';position:absolute;inset-inline-start:-19px;top:25px;width:7px;height:7px;border-radius:50%;background:#a59ab8;border:2px solid #28263d}
+#notif-dropdown .el-notif-item.new{border-color:#e9c9ff80!important;background:linear-gradient(145deg,#d4a9f326,#ffffff08)!important}
+#notif-dropdown .el-notif-item.new:before{background:#f3d4ff;box-shadow:0 0 14px #e5bfff}
+#notif-dropdown .el-notif-item img{flex:none;width:42px!important;height:42px!important;border:1px solid var(--el-person,#e6c4ed);box-shadow:0 0 13px #d9b5ee30}
+#notif-dropdown .el-notif-body{flex:1;min-width:0}
+#notif-dropdown .el-notif-meta{display:flex;align-items:center;justify-content:space-between;gap:6px}
+#notif-dropdown .el-notif-meta b{font-size:13px!important;color:#fff1dd!important;overflow-wrap:anywhere}
+#notif-dropdown .el-notif-meta time{font-size:10px;color:#cec0d7;white-space:nowrap}
+#notif-dropdown .el-notif-kind{display:block;font-size:10px;color:var(--nf-accent);margin:4px 0}
+#notif-dropdown .el-notif-body p{color:#f0e6ee!important;font-size:12px!important;line-height:1.65;margin:3px 0!important;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#notif-dropdown .el-notif-new{color:#ffe4fa;font-size:9px;border:1px solid #e7c8ff55;border-radius:20px;padding:3px 6px;white-space:nowrap}
+#notif-dropdown .el-notif-empty{min-height:220px;display:grid;place-content:center;justify-items:center;text-align:center;gap:14px;color:#d9cce0}
+#notif-dropdown .el-notif-empty i{width:62px;height:62px;border:1px solid #dfc9f055;border-radius:50%;display:grid;place-items:center;font:32px Georgia;color:#eddaff;box-shadow:0 0 35px #d6b8fa22}
+#notif-dropdown .el-notif-footer{flex:none;padding:12px 18px 16px;border-top:1px solid #ffffff18}
+#notif-dropdown .el-notif-footer button{width:100%;min-height:44px;background:linear-gradient(135deg,#efd3ee,#bda5d9)!important;color:#2a203b!important;font-weight:600;border:0!important;border-radius:15px!important}
+html.ed-screen-locked #notif-dropdown{display:none!important}
+@keyframes el-notif-in{from{opacity:0;transform:translate(-50%,12px) scale(.98)}to{opacity:1;transform:translate(-50%,0) scale(1)}}
+@keyframes el-bell-glow{0%,100%{transform:rotate(0);filter:drop-shadow(0 0 4px #e7c7ff)}20%{transform:rotate(-8deg)}35%{transform:rotate(8deg)}55%{transform:rotate(0);filter:drop-shadow(0 0 10px #e7c7ff)}}
+html.ed-reduced #notif-dropdown,html.ed-reduced #bell-btn-main svg{animation:none!important}
+@media(prefers-reduced-motion:reduce){#notif-dropdown,#bell-btn-main svg,#bm-root .bm-bottom-nav svg{animation:none!important}}
 
 </style>
 <script id="eclat-studio-v3-runtime">
