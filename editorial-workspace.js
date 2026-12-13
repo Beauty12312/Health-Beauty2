@@ -102,19 +102,19 @@ function restoreAdminPanel(){
 function closePreferences(p){restoreAdminPanel();p?.remove();}
 async function mountAdminPreferences(p){
  const name=String(typeof username==='undefined'?'':username);
- if(!await window.isVerifiedBeautyAdmin?.()||!p.isConnected||locked||String(username)!==name)return;
+ if(name!=='A'||!await window.isVerifiedBeautyAdmin?.()||!p.isConnected||locked||String(username)!==name)return;
  const slot=p.querySelector('#ed-admin-slot'),modal=$('settings-modal');if(!slot||!modal)return;
  const panel=document.createElement('details');panel.className='ed-admin-details';
  const summary=document.createElement('summary');const icon=document.createElement('span');icon.className='ed-admin-shield';icon.textContent='♜';
  const text=document.createElement('span');const title=document.createElement('b');title.textContent='إعدادات الإدارة';const sub=document.createElement('small');sub.textContent='المدير فقط · الصلاحيات والتحكم بالموقع';text.append(title,sub);summary.append(icon,text);panel.append(summary);slot.append(panel);
  adminPanelHome={parent:modal.parentNode,next:modal.nextSibling};panel.append(modal);modal.classList.add('ed-admin-inline');modal.style.display='none';
  panel.addEventListener('toggle',async()=>{if(!panel.open){modal.style.display='none';return;}if(locked||!p.isConnected||!await window.isVerifiedBeautyAdmin?.()||!panel.open){panel.open=false;modal.style.display='none';return;}
-  modal.style.display='block';if(typeof populateSettingsUI==='function')populateSettingsUI();if(typeof checkAdminStatus==='function')await checkAdminStatus();
+  modal.style.display='flex';if(typeof populateSettingsUI==='function')populateSettingsUI();if(typeof checkAdminStatus==='function')await checkAdminStatus();
  });
 }
 window.closeEditorialAdminSettings=()=>{const panel=$('settings-modal')?.closest('.ed-admin-details');if(panel){panel.open=false;return true;}return false;};
 function openPreferences(){
- if(locked||!active())return;settings=read();closePreferences($('editorial-preferences'));
+ if(locked||!active()||!username)return;settings=read();closePreferences($('editorial-preferences'));
  const p=document.createElement('section');p.id='editorial-preferences';p.innerHTML='<header><button data-action="close" aria-label="رجوع">‹</button><b>الإعدادات</b></header><main><h3>حماية الشاشة</h3><label><span>القفل عند عدم الاستخدام<small>العودة إلى المجلة عند انتهاء المدة</small></span><select data-key="idle"><option value="10">10 ثوانٍ</option><option value="30">30 ثانية</option><option value="60">دقيقة</option><option value="120">دقيقتان</option><option value="300">5 دقائق</option><option value="0">إيقاف</option></select></label><label><span>الحماية عند مغادرة الصفحة<small>تنهي الجلسة والمكالمات عند الانتقال إلى تطبيق آخر</small></span><input type="checkbox" data-key="background"></label><button class="ed-row" data-action="lock" style="width:100%">العودة للمجلة وقفل الجلسة</button><h3>المظهر</h3><label><span>الأجواء</span><select data-key="theme"><option value="auto">تلقائي حسب الوقت</option><option value="twilight">الشفق</option><option value="dawn">الفجر</option><option value="emerald">الزمرد</option><option value="midnight">منتصف الليل</option></select></label><label><span>بصمتك الضوئية<small>تظهر في هويتك على هذا الجهاز</small></span><select data-key="signature"><option value="pearl">اللؤلؤة</option><option value="moon">القمر</option><option value="rose">الوردة</option><option value="butterfly">الفراشة</option><option value="diamond">الألماس</option><option value="aurora">الشفق</option></select></label><label><span>تقليل الحركة</span><input type="checkbox" data-key="quiet"></label><label><span>تنبيه حضور الزملاء</span><input type="checkbox" data-key="arrival"></label><h3>الحساب</h3><button class="ed-row" data-action="profile" style="width:100%">الملف الشخصي والحالة</button><div id="ed-admin-slot"></div></main>';
  document.body.append(p);applyTheme();
  for(const el of p.querySelectorAll('[data-key]')){const k=el.dataset.key;if(el.type==='checkbox')el.checked=!!settings[k];else el.value=String(settings[k]);}
