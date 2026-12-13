@@ -266,3 +266,11 @@ html body #staff-moments-interface #visitors-sidebar{background:radial-gradient(
 #editorial-preferences select{background:#202a3b!important;color:#f2e1ee!important;border-color:#e6cae355!important}
 #staff-moments-interface #create-post-modal .modal-box,#staff-moments-interface #edit-post-modal .modal-box{background:linear-gradient(145deg,var(--el-surface,#302c41),var(--el-surface2,#1d2b3a))!important;border:1px solid #ffffff35!important;border-radius:25px!important}
 #staff-moments-interface textarea::placeholder{color:#ddcfe1!important}
+
+/* Personal notification clearing; silent and consistent with the activity panel. */
+#notif-dropdown .el-notif-footer{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+#notif-dropdown .el-notif-footer .el-notif-clear{display:flex;align-items:center;justify-content:center;gap:7px;background:linear-gradient(145deg,#9d607b22,#e4bdd910)!important;color:#f0ccda!important;border:1px solid #e3afc747!important}
+#notif-dropdown .el-notif-clear svg{height:17px;width:17px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+#notif-dropdown .el-notif-clear:disabled{opacity:.4;cursor:default}
+#notif-dropdown .el-notif-status{grid-column:1/-1;color:#e0cfe5;font-size:11px;line-height:1.5;text-align:center;min-height:0}
+#notif-dropdown .el-notif-status:empty{display:none}
