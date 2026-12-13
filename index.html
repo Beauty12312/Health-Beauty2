@@ -6045,7 +6045,7 @@ setInterval(()=>{const nowActive=active();if(nowActive&&!wasActive&&!locked){set
 })();
 
 </script>
-<style id="eclat-studio-v5">
+<style id="eclat-studio-v6">
 
 /* Editorial visual layer: only authenticated workspace surfaces. */
 html body #staff-moments-interface,html body #bm-root{--el-gold:#f4c995;--el-line:#d7b58b40;color:#fff0dc!important;isolation:isolate;overflow:hidden!important;background:radial-gradient(ellipse at 0 8%,#6d3c6066,transparent 44%),radial-gradient(ellipse at 100% 60%,#265b5655,transparent 50%),radial-gradient(ellipse at 70% 0,var(--ed-ambient,#382c3c),transparent 50%),#10121b!important}
@@ -6252,6 +6252,18 @@ html body #staff-moments-interface .el-welcome,html body #bm-root .el-mail-welco
 html.ed-reduced .el-living-veil,html.ed-reduced .el-light-particle{display:none!important}
 html.ed-reduced .el-presence-person>div:first-child:before,html.ed-reduced .el-fresh-card{animation:none!important}
 @media(prefers-reduced-motion:reduce){.el-living-veil,.el-light-particle{display:none!important}.el-presence-person>div:first-child:before,.el-fresh-card{animation:none!important}}
+
+/* Full-width bottom navigation, including device safe area. */
+html body #staff-moments-interface .staff-luxe-bottom,html body #bm-root .bm-bottom-nav{
+ order:20!important;width:100%!important;max-width:none!important;align-self:stretch!important;
+ margin:0!important;padding:5px 8px calc(5px + env(safe-area-inset-bottom,0px))!important;
+ border-radius:18px 18px 0 0!important;min-height:54px!important;box-sizing:border-box!important;
+ flex:0 0 auto!important;border-inline:0!important;border-bottom:0!important;
+}
+html body #bm-root.bm-thread .bm-bottom-nav{display:flex!important}
+html body #bm-root .bm-bottom-nav{margin-top:0!important}
+html body #bm-root form.bm-compose{margin-bottom:5px!important}
+html body #bm-root{padding-bottom:0!important}
 
 </style>
 <script id="eclat-studio-v5-runtime">
