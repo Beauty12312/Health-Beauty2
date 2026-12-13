@@ -52,25 +52,17 @@ function welcomeEntrance(name){
  scene.addEventListener('click',remove,{once:true});
 }
 const signatureGlyphs={pearl:'◉',moon:'☾',rose:'❋',butterfly:'🦋',diamond:'◇',aurora:'✧'};
-const constellation=node('div','el-constellation');const skyLabel=node('span','el-sky-label','سماء النشاط'),skyStars=node('div','el-sky-stars');const skyStatus=node('span','el-sky-status','');const skyCount=node('span','el-sky-count','');const skyHeader=node('div','el-sky-header');skyHeader.append(skyLabel,skyCount);constellation.append(skyHeader,skyStars,skyStatus);welcome.after(constellation);
-let lastSky='';
-function syncConstellation(){
+function syncPersonalSignature(){
  if(!logged()||!visible(staff))return;
  const sig=window.editorialSignature?.()||'pearl';welcome.dataset.signature=sig;
  const emblem=staff.querySelector('.el-entrance-emblem');if(emblem){emblem.dataset.signature=sig;const letter=emblem.querySelector('span');if(letter)letter.textContent=signatureGlyphs[sig]||'É';}
- const bar=$('staff-online-bubbles'),names=[...bar?.children||[]].map(item=>item.querySelector('span')?.textContent?.trim()).filter(Boolean);
+ const bar=$('staff-online-bubbles');
  for(const item of bar?.children||[]){if(item.querySelector('span')?.textContent?.trim()==='أنت'){item.dataset.signature=sig;if(!item.querySelector('.el-signature-mark')){const mark=node('i','el-signature-mark',signatureGlyphs[sig]);mark.setAttribute('aria-hidden','true');item.append(mark);}else{const mark=item.querySelector('.el-signature-mark');if(mark.textContent!==signatureGlyphs[sig])mark.textContent=signatureGlyphs[sig];}}}
- const activity=Number($('notify-badge')?.textContent)||0;
- const posts=$('moments-feed')?.querySelectorAll('.moment-card[id]').length||0;
- const key=JSON.stringify([names,activity,posts,sig]);if(key===lastSky)return;lastSky=key;
- skyStars.replaceChildren();skyCount.textContent=names.length+' متصل الآن';skyStatus.textContent=posts+' منشور ظاهر · '+activity+' تنبيه جديد';
- for(let i=0;i<Math.min(names.length,12);i++){const star=node('span','el-sky-star');star.style.setProperty('--star-color',color(names[i]));star.style.setProperty('--star-index',String(i));star.title=names[i];star.setAttribute('aria-label',names[i]);skyStars.append(star);}
- if(names.length===0)skyStars.append(node('span','el-sky-quiet','السماء هادئة الآن'));
- constellation.dataset.active=String(Math.min(activity,5));
+
 }
-setInterval(syncConstellation,1500);
+setInterval(syncPersonalSignature,1500);
 let wasOpen=false,lastName='';
-function syncStaff(){if(!logged()||!visible(staff)){wasOpen=false;return;}const name=String(username);if(!wasOpen||lastName!==name){updateHero(welcome,name);welcome.style.setProperty('--el-person',color(name));staff.classList.remove('el-enter');void staff.offsetWidth;staff.classList.add('el-enter');setTimeout(()=>staff.classList.remove('el-enter'),1200);lastName=name;presence();welcomeEntrance(name);}updateHero(welcome,name);syncConstellation();wasOpen=true;}
+function syncStaff(){if(!logged()||!visible(staff)){wasOpen=false;return;}const name=String(username);if(!wasOpen||lastName!==name){updateHero(welcome,name);welcome.style.setProperty('--el-person',color(name));staff.classList.remove('el-enter');void staff.offsetWidth;staff.classList.add('el-enter');setTimeout(()=>staff.classList.remove('el-enter'),1200);lastName=name;presence();welcomeEntrance(name);}updateHero(welcome,name);syncPersonalSignature();wasOpen=true;}
 new MutationObserver(syncStaff).observe(staff,{attributes:true,attributeFilter:['style']});
 syncStaff();
 setInterval(()=>{if(logged()){if(visible(staff))updateHero(welcome,String(username));const root=$('bm-root'),card=root?.querySelector('.el-mail-welcome');if(visible(root)&&card)updateHero(card);}},15000);
