@@ -5739,7 +5739,7 @@ setInterval(function() {
 </nav>
 <div style="flex: 1; overflow-y: auto; width: 100%; max-width: 600px; margin: 0 auto; background: #121212;" id="moments-scroll-container">
         
-        <div class="staff-section-title"><div><small>PRIVATE COMMUNITY</small><h2>اليوميات</h2></div><span id="staff-online-count">● 0 متصلين</span></div>
+        <div class="staff-section-title"><div><small>EDITORIAL WORKSPACE</small><h2>اليوميات</h2></div><span id="staff-online-count">● 0 متصلين</span></div>
 <div class="staff-story-card"><button type="button" class="staff-add-story" onclick="openAvatarModal(username,userPhoto||'https://ui-avatars.com/api/?name='+encodeURIComponent(username))"><span>＋</span><small>حالتك</small></button><div id="staff-online-bubbles"></div></div>
 
  <div class="staff-compose-card" style="padding:15px;">
@@ -5903,6 +5903,7 @@ function openStaffAccountMenu(){
  function refresh(){const count=document.getElementById('staff-online-count');if(count)count.textContent='● '+bubbles.children.length+' متصلين';}
  new MutationObserver(refresh).observe(bubbles,{childList:true});refresh();})();
 </script>
-<script src="./coworker-mail.js?v=24"></script>
+<script src="./coworker-mail.js?v=26"></script>
+<script src="./editorial-workspace.js?v=2"></script>
 </body>
     </html>
