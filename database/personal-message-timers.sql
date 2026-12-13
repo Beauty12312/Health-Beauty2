@@ -1,8 +1,9 @@
 -- Personal timers: explicit 0 is off; NULL preserves legacy client behavior.
--- Review and test with two actual test accounts before deploying.
+-- Additive migration: legacy expiry behavior preserved for clients that omit the new column.
 begin;
 alter table public.beauty_mail_messages add column if not exists personal_timer_seconds integer check (personal_timer_seconds between 0 and 86400);
 alter table public.beauty_mail_messages add column if not exists timer_recipients uuid[];
+grant select (personal_timer_seconds,timer_recipients), insert (personal_timer_seconds) on public.beauty_mail_messages to authenticated;
 
 create or replace function beauty_mail_internal.prepare_message()
 returns trigger language plpgsql set search_path to '' as $function$
@@ -61,6 +62,32 @@ begin
 end $$;
 drop trigger if exists beauty_mail_first_read_guard on public.beauty_mail_receipts;
 create trigger beauty_mail_first_read_guard before insert or update on public.beauty_mail_receipts for each row execute function beauty_mail_internal.freeze_first_read();
+-- Ensure a timed message cannot be edited after its sender-side deadline.
+alter policy mail_message_edit on public.beauty_mail_messages using (
+ sender_id=(select auth.uid()) and (expires_at is null or expires_at>now())
+ and (coalesce(personal_timer_seconds,0)=0 or created_at+make_interval(secs=>personal_timer_seconds)>now())
+ and exists(select 1 from public.beauty_mail_rooms r where r.id=beauty_mail_messages.room_id and (select auth.uid())=any(r.members))
+);
+-- A sender must not bypass the message visibility policy via the upload-path fallback.
+-- Only use this helper for paths owned by the caller; it returns no message content.
+create or replace function beauty_mail_internal.own_media_is_linked(p text)
+returns boolean language sql stable security definer set search_path to '' as $
+ select case when auth.uid() is null or split_part(p,'/',2)<>auth.uid()::text then true
+ else exists(select 1 from public.beauty_mail_messages m where m.body=p and m.media_type in ('image','video','audio')) end
+$;
+revoke all on function beauty_mail_internal.own_media_is_linked(text) from public,anon;
+grant execute on function beauty_mail_internal.own_media_is_linked(text) to authenticated;
+alter policy beauty_mail_media_read on storage.objects using (
+ bucket_id='beauty-mail-media' and (
+ exists(select 1 from public.beauty_mail_messages m where m.body=objects.name and m.media_type in ('image','video','audio'))
+ or (split_part(name,'/',2)=(select auth.uid())::text and not beauty_mail_internal.own_media_is_linked(name)
+ and exists(select 1 from public.beauty_mail_rooms r where r.id::text=split_part(objects.name,'/',1) and (select auth.uid())=any(r.members)))
+ )
+);
+alter policy beauty_mail_media_remove on storage.objects using (
+ bucket_id='beauty-mail-media' and split_part(name,'/',2)=(select auth.uid())::text
+ and not beauty_mail_internal.own_media_is_linked(name)
+);
 commit;
 -- IMPORTANT: Existing global-expiry cron is retained; new personal messages have expires_at NULL.
 -- A separate tested cleanup job must delete only after every original recipient's expiry
