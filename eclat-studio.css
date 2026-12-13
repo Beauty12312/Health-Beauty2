@@ -164,3 +164,43 @@ html.ed-screen-locked #notif-dropdown{display:none!important}
 @keyframes el-bell-glow{0%,100%{transform:rotate(0);filter:drop-shadow(0 0 4px #e7c7ff)}20%{transform:rotate(-8deg)}35%{transform:rotate(8deg)}55%{transform:rotate(0);filter:drop-shadow(0 0 10px #e7c7ff)}}
 html.ed-reduced #notif-dropdown,html.ed-reduced #bell-btn-main svg{animation:none!important}
 @media(prefers-reduced-motion:reduce){#notif-dropdown,#bell-btn-main svg,#bm-root .bm-bottom-nav svg{animation:none!important}}
+
+/* Compact top navigation and silent living visual language */
+html body #staff-moments-interface .el-mast{order:-5!important;padding:calc(8px + env(safe-area-inset-top)) 17px 5px!important;gap:8px}
+#staff-moments-interface .el-mast-mark{width:30px;height:30px;border-radius:10px 10px 16px 16px;font-size:19px}
+#staff-moments-interface .el-mast-brand strong{font-size:15px;letter-spacing:4px}
+#staff-moments-interface .el-mast-brand small{font-size:8px}
+html body #staff-moments-interface .staff-luxe-bottom,html body #bm-root .bm-bottom-nav{order:-4!important;margin:5px auto 6px!important;padding:4px!important;min-height:51px!important;border-radius:18px!important;flex-shrink:0!important}
+html body #bm-root .bm-bottom-nav{margin-top:calc(5px + env(safe-area-inset-top))!important}
+html body #bm-root.bm-thread .bm-bottom-nav{display:flex!important}
+html body #staff-moments-interface .staff-luxe-bottom button,html body #bm-root .bm-bottom-nav button{min-height:43px!important;padding:4px 2px!important;gap:4px!important;border-radius:13px!important}
+#staff-moments-interface .staff-luxe-bottom svg,#bm-root .bm-bottom-nav svg{width:19px!important;height:19px!important}
+html body #staff-moments-interface .el-welcome,html body #bm-root .el-mail-welcome{min-height:0!important;height:auto!important;padding:12px 14px!important;border-radius:20px!important;margin:3px 0 12px!important}
+#staff-moments-interface .el-welcome .el-hero-content,#bm-root .el-mail-welcome .el-hero-content{padding:0;max-width:78%}
+#staff-moments-interface .el-welcome .el-kicker,#bm-root .el-mail-welcome .el-kicker{display:none}
+#staff-moments-interface .el-welcome h2,#bm-root .el-mail-welcome h2{font-size:clamp(17px,4.8vw,24px)!important;line-height:1.45;margin:0 0 4px!important}
+#staff-moments-interface .el-welcome p,#bm-root .el-mail-welcome p{font-size:11px!important;line-height:1.5}
+#staff-moments-interface .el-hero-foot,#bm-root .el-hero-foot{margin-top:9px;padding-top:7px;font-size:10px}
+#staff-moments-interface .el-celestial-globe,#bm-root .el-celestial-globe{width:62px;height:62px;left:6%;top:11%}
+#staff-moments-interface .el-celestial-ring,#bm-root .el-celestial-ring{width:100px;height:79px;left:0;top:6%}
+#staff-moments-interface .el-celestial-ring.el-ring-two,#bm-root .el-celestial-ring.el-ring-two{width:88px;height:86px}
+#staff-moments-interface .el-horizon,#bm-root .el-horizon{bottom:-144px}
+#staff-moments-interface #moments-scroll-container{padding-top:4px!important}
+#bm-root .bm-bubble.el-gift-message{border:1px solid var(--el-shine,#e9c3a5)!important;box-shadow:0 0 19px #c8b6ef25!important;background-image:radial-gradient(ellipse at 10% 0,#e4c4ff35,transparent 75%)!important;padding:18px!important}
+#bm-root .el-gift-options{display:grid;gap:8px}
+#bm-root .el-gift-options button{border:1px solid #e7c6ef55!important;border-radius:13px!important;padding:10px!important;background:#e9c6f012!important}
+#staff-moments-interface .el-living-veil,#bm-root .el-living-veil{position:absolute;inset:0;pointer-events:none;z-index:-1;overflow:hidden}
+.el-living-veil:before,.el-living-veil:after{content:'';position:absolute;width:75%;height:44%;border-radius:50%;filter:blur(46px);opacity:.20;background:var(--el-shine,#e8c6ff);animation:el-aurora 19s ease-in-out infinite alternate}
+.el-living-veil:before{left:-30%;top:4%}.el-living-veil:after{right:-30%;bottom:8%;background:var(--ed-secondary,#5b9699);animation-delay:-9s}
+@keyframes el-aurora{0%{transform:translate(0,0) rotate(-12deg)}100%{transform:translate(30%,20%) rotate(18deg)}}
+#staff-moments-interface .el-light-particle,#bm-root .el-light-particle,#notif-dropdown .el-light-particle,#editorial-preferences .el-light-particle,.bm-call .el-light-particle{position:absolute;pointer-events:none;z-index:1500;width:5px;height:5px;background:#fff0df;border-radius:50%;box-shadow:0 0 11px var(--el-shine,#dfc7ff);animation:el-light-travel .62s ease-out both}
+@keyframes el-light-travel{from{transform:translate(0,0) scale(.3);opacity:1}to{transform:translate(var(--dx),var(--dy)) scale(.12);opacity:0}}
+#staff-moments-interface .el-presence-person>div:first-child:before{animation:el-presence-breathe 4s ease-in-out infinite}
+@keyframes el-presence-breathe{0%,100%{transform:scale(1);opacity:.45}50%{transform:scale(1.07);opacity:.85}}
+#staff-moments-interface .moment-card.el-fresh-card{animation:el-appear .55s cubic-bezier(.2,.8,.25,1) both}
+#bm-root .bm-bubble.el-new-message{animation:el-message-arrival .5s cubic-bezier(.2,.8,.25,1) both}
+@keyframes el-message-arrival{0%{opacity:0;transform:translateY(10px) scale(.98);filter:blur(2px)}100%{opacity:1;transform:none;filter:none}}
+#staff-moments-interface .el-living-veil{opacity:.8}
+html.ed-reduced .el-living-veil,html.ed-reduced .el-light-particle{display:none!important}
+html.ed-reduced .el-presence-person>div:first-child:before,html.ed-reduced .el-fresh-card{animation:none!important}
+@media(prefers-reduced-motion:reduce){.el-living-veil,.el-light-particle{display:none!important}.el-presence-person>div:first-child:before,.el-fresh-card{animation:none!important}}
