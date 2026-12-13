@@ -65,7 +65,16 @@ function syncMail(){const root=$('bm-root');if(!root||!logged()||!visible(root))
 }
 function attachMail(){const root=$('bm-root');if(!root||root===mailRoot)return;mailObserver?.disconnect();mailRoot=root;mailObserver=new MutationObserver(syncMail);mailObserver.observe(root,{childList:true,subtree:true});new MutationObserver(syncMail).observe(root,{attributes:true,attributeFilter:['style','class']});syncMail();}
 new MutationObserver(attachMail).observe(document.body,{childList:true});attachMail();
+function livingVeil(root){if(root&&!root.querySelector(':scope > .el-living-veil')){const veil=node('div','el-living-veil');veil.setAttribute('aria-hidden','true');root.prepend(veil);}}
+livingVeil(staff);
+new MutationObserver(()=>livingVeil($('bm-root'))).observe(document.body,{childList:true});
+livingVeil($('bm-root'));
+function motionAllowed(){return logged()&&!document.documentElement.classList.contains('ed-reduced')&&!matchMedia('(prefers-reduced-motion: reduce)').matches;}
+function lightTouch(e,b){if(!motionAllowed()||!b)return;const surface=b.closest('#staff-moments-interface,#bm-root,#notif-dropdown,#editorial-preferences,.bm-call');if(!surface)return;const r=surface.getBoundingClientRect(),br=b.getBoundingClientRect(),x=(e.detail?e.clientX:br.left+br.width/2)-r.left,y=(e.detail?e.clientY:br.top+br.height/2)-r.top;for(let i=0;i<5;i++){const particle=node('i','el-light-particle');particle.setAttribute('aria-hidden','true');particle.style.left=x+'px';particle.style.top=y+'px';const angle=i*2*Math.PI/5;particle.style.setProperty('--dx',Math.cos(angle)*(17+i*3)+'px');particle.style.setProperty('--dy',Math.sin(angle)*(17+i*3)+'px');surface.append(particle);setTimeout(()=>particle.remove(),700);}}
+const feed=$('moments-feed');let existingCards=new Set(),feedReady=false;
+function syncGallery(){if(!feed||!logged()||!visible(staff))return;const next=new Set();for(const card of feed.querySelectorAll('.moment-card[id]')){next.add(card.id);if(feedReady&&!existingCards.has(card.id)&&motionAllowed()){card.classList.add('el-fresh-card');setTimeout(()=>card.classList.remove('el-fresh-card'),650);}}existingCards=next;feedReady=true;}
+if(feed)new MutationObserver(syncGallery).observe(feed,{childList:true});
 const allowed='#staff-moments-interface button,#bm-root button,#notif-dropdown button,#editorial-preferences button,.bm-call button,#staff-account-panel button';
-document.addEventListener('click',e=>{if(!logged())return;const b=e.target.closest(allowed);if(!b||b.disabled||!b.isConnected)return;b.classList.remove('el-touched');void b.offsetWidth;b.classList.add('el-touched');setTimeout(()=>b.classList.remove('el-touched'),550);},true);
+document.addEventListener('click',e=>{if(!logged())return;const b=e.target.closest(allowed);if(!b||b.disabled||!b.isConnected)return;b.classList.remove('el-touched');void b.offsetWidth;b.classList.add('el-touched');lightTouch(e,b);setTimeout(()=>b.classList.remove('el-touched'),550);},true);
 for(const id of ['msg-badge','notify-badge']){const badge=$(id);if(!badge)continue;let last=Number(badge.textContent)||0;new MutationObserver(()=>{const n=Number(badge.textContent)||0;if(logged()&&n>last){const b=badge.closest('button');if(b){b.classList.remove('el-alert');void b.offsetWidth;b.classList.add('el-alert');setTimeout(()=>b.classList.remove('el-alert'),7500);}}last=n;}).observe(badge,{childList:true,characterData:true,subtree:true,attributes:true,attributeFilter:['style']});}
 })();
